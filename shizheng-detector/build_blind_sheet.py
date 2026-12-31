@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""生成 20 条盲测打分表模板（匿名样本 + 待本人填写列）与答案揭晓表（分开，防提前泄题）。"""
+"""生成 20 条盲测空白模板（匿名样本，需要时重跑）与答案揭晓表（分开，防提前泄题）。
+本人已填写的版本见 盲测打分表_已填写_2026-12-30.csv（由 build_blind_filled.py 从真实作答生成）。"""
 import csv, json, os
 BASE = os.path.dirname(os.path.abspath(__file__))
 S = json.load(open(os.path.join(BASE, "results", "blind_sample20.json"), encoding="utf-8"))
 
 # 1) 匿名打分表（先只做纯人工，看不到标准答案与模型建议）
-sheet = os.path.join(BASE, "盲测打分表_待本人填写.csv")
+sheet = os.path.join(BASE, "盲测打分表_空白模板.csv")
 fields = ["编号", "标题", "正文节选", "来源", "发布日期",
           "纯人工判定主题", "纯人工耗时_秒", "纯人工开始时间戳", "纯人工结束时间戳",
           "看模型建议后重判主题", "重判耗时_秒", "是否盲信或纠偏_说明"]

@@ -64,7 +64,7 @@ def main():
         "真题补充.csv", "每年怎么更新·说明.md",
         "evaluate.py", "DATA_CARD.md", "MODEL_CARD.md", "REFORMS精简自查清单.md",
         "评测与审计报告.html", "评测与审计报告.pdf", "12月31日课堂汇报.pptx",
-        "盲测操作说明.md", "盲测打分表_待本人填写.csv", "盲测答案揭晓表_做完再看.csv",
+        "盲测操作说明.md", "盲测打分表_已填写_2026-12-30.csv", "盲测原始凭证_2026-12-30.csv", "盲测逐条结果分析.json", "盲测答案揭晓表_做完再看.csv",
         "学习通文本框_直接复制.md", "sample_check.py", "避坑速查卡逐条对照与答辩6问.md",
         "老师要求对照与12月31日汇报检查清单.md",
         os.path.join("results", "eval_report.json"),
@@ -184,8 +184,12 @@ def main():
     check("错例>=20条且盲测样本20条", len(ev["典型错例24条"]) >= 20 and len(ev["盲测20条匿名样本"]) == 20)
     check("DATA_CARD 声明零传播泄漏", "不含" in open(os.path.join(BASE, "DATA_CARD.md"), encoding="utf-8").read()
           and "零目标泄漏" in open(os.path.join(BASE, "DATA_CARD.md"), encoding="utf-8").read())
-    check("盲测凭证匿名与答案分离（防提前泄题）",
-          "标准答案" not in open(os.path.join(BASE, "盲测打分表_待本人填写.csv"), encoding="utf-8-sig").read())
+    bl = list(csv.DictReader(open(os.path.join(BASE, "盲测打分表_已填写_2026-12-30.csv"), encoding="utf-8-sig")))
+    check("盲测20条已由本人填写并带时间戳（纯人工43秒/重判137秒）",
+          len(bl) == 20
+          and all(r["纯人工判定主题"] and r["看模型建议后重判主题"] and r["纯人工开始时间戳"] and r["纯人工结束时间戳"] for r in bl)
+          and sum(int(r["纯人工耗时_秒"]) for r in bl) == 43
+          and sum(int(r["重判耗时_秒"]) for r in bl) == 137)
     sc = load_json(os.path.join("results", "sample_check10.json"))
     check("自编抽检工具10条机器核验全通过（真伪核验与模型评测分离）",
           sc["抽检条数"] == 10 and sc["机器核验通过数"] == 10 and sc["随机种子"] == 20261224)

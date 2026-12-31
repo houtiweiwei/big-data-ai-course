@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """由 results/eval_report.json 生成《评测与审计报告》HTML（供 Edge 打印为 PDF）。"""
-import json, os, html
+import base64, json, os, html
 BASE = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(BASE, "results", "eval_report.json"), encoding="utf-8"))
 E = lambda s: html.escape(str(s))
@@ -73,6 +73,14 @@ li{margin:2px 0}
 .small{font-size:9px;color:#64748b}
 .pagebreak{page-break-before:always}
 """
+SHOT = os.path.join(BASE, "盲测阶段三汇总截图_2026-12-31.png")
+shot_html = ""
+if os.path.exists(SHOT):
+    b64 = base64.b64encode(open(SHOT, "rb").read()).decode("ascii")
+    shot_html = ('<div style="text-align:center;margin:8px 0"><img src="data:image/png;base64,' + b64 +
+                 '" style="width:60%;max-width:430px;border:1px solid #cbd5e1;border-radius:6px">'
+                 '<div class=small>图：作答页「阶段三 · 揭晓标准答案与生成凭证」截图（2026-12-30 晚，本人真实作答）</div></div>')
+
 H = f"""<!DOCTYPE html><html lang=zh-CN><head><meta charset=utf-8><title>评测与审计报告</title><style>{css}</style></head><body>
 <h1>《评测与审计报告》· 时政 ↔ 国考/省考/申论 主题分类器</h1>
 <div class=sub>《大数据与人工智能》课程作业 ｜ 单人 1 人组 ｜ 杨国美 ｜ 分析单元：1 篇真实时政新闻/图文条目（题材或标题分类类）｜ 生成于 {E(R['生成时间'])}</div>
@@ -121,13 +129,19 @@ H = f"""<!DOCTYPE html><html lang=zh-CN><head><meta charset=utf-8><title>评测�
 <li><b>必须留给人工拍板的底线</b>：主题级命中只作备考参考，最终「背哪条、怎么立意」须人工结合当年考试大纲与权威真题判断；模型的系统性漏报（尤其人民网来源）必须人工复核兜底。</li>
 </ul>
 
-<h2>八、20 条纯人工 vs 模型辅助盲测（本人在做，凭证待附）</h2>
-<div class=warn>⚠️ 此环节须由本人真实完成并附原始打分凭证（Excel 时间戳截图 / 手写拍照），禁止事后补编。
-匿名样本见 <code>盲测打分表_待本人填写.csv</code>，答案见 <code>盲测答案揭晓表_做完再看.csv</code>，步骤见 <code>盲测操作说明.md</code>。
-完成后在此补填：<b>纯人工准确率 ___%（耗时 ___ 秒）／模型辅助准确率 ___%（耗时 ___ 秒）／盲信偏差或人工纠偏案例：___</b>，并插入两张时间戳截图。</div>
+<h2>八、20 条纯人工 vs 模型辅助盲测（已完成，附时间戳凭证）</h2>
+<div class=box>20 条匿名样本取自锁死测试集（先隐藏标准答案与模型建议）。本人（杨国美）于 2026-12-30 晚用《20 条盲测_分阶段作答页》独立完成三阶段，页面全程自动记录起止时间戳，作业禁止代编。</div>
+<table><tr><th>阶段</th><th>做法</th><th class=num>命中</th><th class=num>准确率</th><th class=num>总耗时</th></tr>
+<tr><td>① 纯人工独立判断</td><td>只看匿名标题 + 正文节选，不看答案、不看模型</td><td class=num>8 / 20</td><td class=num><b>40%</b></td><td class=num><b>43 秒</b></td></tr>
+<tr><td>② 模型单独建议</td><td>锁死测试集模型输出，单独评</td><td class=num>8 / 20</td><td class=num>40%</td><td class=num>—</td></tr>
+<tr><td>③ 看模型建议后重判</td><td>人工结合模型建议再判一次</td><td class=num>11 / 20</td><td class=num><b>55%</b></td><td class=num><b>137 秒</b></td></tr></table>
+<div class=box><b>逐条复盘</b>：净 +3 条（+15 个百分点），耗时约 ×3.2。改判 8 条中——改对 4 条（M10 / M11 / M14 / M18，模型补位）、改错 1 条（M09，盲信偏差）、改判仍错 3 条（M01 / M02 / M07）；坚持原判 12 条中 7 对 5 错，其中<b>人工纠偏 4 条</b>（M04 / M08 / M13 / M19 顶住模型错误建议）。</div>
+<div class=warn><b>盲信偏差实证</b>：M09 原判「民生保障与社会治理」正确，看模型建议「文化自信与守正创新」后改错（模型错→把对的改错）；M01 跟模型改判，模型本身也错（标准答案「新质生产力与高质量发展」）。<b>结论</b>：模型单独也是 8/20，与纯人工打平；模型建议 ≠ 更准，只作「第二意见」，先自己判、人工拍板兜底。</div>
+<p class=small style="margin:4px 0"><b>凭证文件</b>：<code>盲测原始凭证_2026-12-30.csv</code>（20 条 × 14 列，含逐条起止时间戳）、<code>盲测打分表_已填写_2026-12-30.csv</code>（前 12 列本人当场填写 + 后 3 列揭晓后客观复盘）、<code>盲测逐条结果分析.json</code>、<code>盲测阶段三汇总截图_2026-12-31.png</code>（下图）。</p>
+{shot_html}
 
 <div class=small style="margin-top:14px;border-top:1px solid #cbd5e1;padding-top:6px">
-配套文件：DATA_CARD.md、MODEL_CARD.md、REFORMS精简自查清单.md、results/eval_report.json、results/locked_test.csv、盲测打分表_待本人填写.csv、盲测操作说明.md。
+配套文件：DATA_CARD.md、MODEL_CARD.md、REFORMS精简自查清单.md、results/eval_report.json、results/locked_test.csv、盲测打分表_已填写_2026-12-30.csv、盲测原始凭证_2026-12-30.csv、盲测操作说明.md。
 </div>
 </body></html>"""
 out = os.path.join(BASE, "评测与审计报告.html")
