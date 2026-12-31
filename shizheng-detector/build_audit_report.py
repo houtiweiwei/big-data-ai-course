@@ -83,7 +83,7 @@ if os.path.exists(SHOT):
 
 H = f"""<!DOCTYPE html><html lang=zh-CN><head><meta charset=utf-8><title>评测与审计报告</title><style>{css}</style></head><body>
 <h1>《评测与审计报告》· 时政 ↔ 国考/省考/申论 主题分类器</h1>
-<div class=sub>《大数据与人工智能》课程作业 ｜ 单人 1 人组 ｜ 杨国美 ｜ 分析单元：1 篇真实时政新闻/图文条目（题材或标题分类类）｜ 生成于 {E(R['生成时间'])}</div>
+<div class=sub>《大数据与人工智能》课程作业 ｜ 10 组 · 单人 1 人组 ｜ 杨国美 ｜ 分析单元：1 篇真实时政新闻/图文条目（题材或标题分类类）｜ 生成于 {E(R['生成时间'])}</div>
 
 <div class=box>
 <div class=kv>
