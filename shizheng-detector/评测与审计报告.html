@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang=zh-CN><head><meta charset=utf-8><title>评测与审计报告</title><style>
+@page{size:A4;margin:16mm 14mm}
+*{box-sizing:border-box}
+body{font-family:'Microsoft YaHei','SimSun',sans-serif;color:#1a2230;font-size:11px;line-height:1.55;margin:0}
+h1{font-size:20px;margin:0 0 4px;color:#0f2a4a;border-bottom:3px solid #2563eb;padding-bottom:6px}
+h2{font-size:14px;margin:16px 0 6px;color:#1e40af;border-left:4px solid #2563eb;padding-left:8px}
+.sub{color:#5b6b80;font-size:10px;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.5px}
+th,td{border:1px solid #cbd5e1;padding:3px 5px;text-align:left;vertical-align:top}
+th{background:#eef3fb;color:#1e3a5f;font-weight:600}
+td.num{text-align:center;font-variant-numeric:tabular-nums}
+td.diag{background:#dbeafe;font-weight:700;color:#1e40af}
+.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;margin:6px 0}
+.warn{background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:8px 10px;margin:6px 0}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:2px 8px;font-size:10.5px}
+.kv b{color:#1e40af}
+ul{margin:4px 0 6px 18px;padding:0}
+li{margin:2px 0}
+.small{font-size:9px;color:#64748b}
+.pagebreak{page-break-before:always}
+</style></head><body>
+<h1>《评测与审计报告》· 时政 ↔ 国考/省考/申论 主题分类器</h1>
+<div class=sub>《大数据与人工智能》课程作业 ｜ 单人 1 人组 ｜ 杨国美 ｜ 分析单元：1 篇真实时政新闻/图文条目（题材或标题分类类）｜ 生成于 2026-12-27T21:59:42</div>
+
+<div class=box>
+<div class=kv>
+<b>有效样本</b><span>1010 条真实公开时政（2021–2026，6 个公开来源，编号与原文 URL 全唯一，远超单人 ≥300 条门槛）</span>
+<b>特征边界 X</b><span>X 仅含预测时刻可得信息（标题/正文文本、来源、栏目、发布日期、篇幅、标题形式）；无点赞/评论/转发/收藏/完播率等发布后结果，天然零目标泄漏</span>
+<b>标签 y</b><span>11 类申论高频主题，由公开真题主题体系规则标注，事后可核验、不入模；「是否进真题」为主题级命中（≥2 共同核心词，附命中词与来源编号）</span>
+<b>切分方式</b><span>按发布时间严格时间切分，早先 80% 训练、近期 20% 锁死测试；测试集不参与任何调参；训练 808 条（2021-01-29~2026-12-21）／锁死测试 202 条（2026-12-21~2026-12-24）</span>
+<b>一键复现</b><span><code>python evaluate.py</code> → <code>results/eval_report.json</code></span>
+</div></div>
+
+<h2>一、防泄漏切分与三档阶梯对照（同一锁死测试集 202 条）</h2>
+<table><tr><th>档位</th><th class=num>准确率</th><th class=num>Macro-F1</th></tr><tr><td>① 最笨基线（多数类）</td><td class=num>33.66%</td><td class=num><b>4.58%</b></td></tr><tr><td>② 仅上下文基线（来源/栏目/时段/篇幅/形式）</td><td class=num>44.55%</td><td class=num><b>16.30%</b></td></tr><tr><td>③ 上下文+文本（完整方案） <b>（最终方案）</b></td><td class=num>50.50%</td><td class=num><b>31.81%</b></td></tr></table>
+<div class=box>真实变化：从「多数类」到「仅上下文」Macro-F1 提升 <b>+11.72</b> 个百分点（来源/栏目/时段等元数据有信号）；再加文本特征提升 <b>+15.51</b> 个百分点（正文措辞是主力）。三档单调递增、不虚高。完整方案在<b>训练集内 5 折时间分块交叉验证</b>：Macro-F1 <b>24.41% ± 4.81%</b>（各折：20.4%, 20.4%, 33.4%, 25.0%, 22.9%），不碰锁死测试集。</div>
+
+<h2>二、混淆矩阵（完整方案，含具体条数）</h2>
+<div class=small>行 = 真值主题，列 = 模型预测；对角线（蓝色）为判对数。类别简称：1.党的创新理论与重要会议; 2.新质生产力与高质量发展; 3.五年规划与重大战略; 4.法治政府与行政执法; 5.民生保障与社会治理; 6.生态文明与绿色发展; 7.文化自信与守正创新; 8.乡村振兴与城乡融合; 9.人才强国与青年担当; 10.改革创新与系统观念; 11.综合时政与其他</div>
+<table><tr><th>真值＼预测</th><th title='党的创新理论与重要会议'>党的创新</th><th title='新质生产力与高质量发展'>新质生产</th><th title='五年规划与重大战略'>五年规划</th><th title='法治政府与行政执法'>法治政府</th><th title='民生保障与社会治理'>民生保障</th><th title='生态文明与绿色发展'>生态文明</th><th title='文化自信与守正创新'>文化自信</th><th title='乡村振兴与城乡融合'>乡村振兴</th><th title='人才强国与青年担当'>人才强国</th><th title='改革创新与系统观念'>改革创新</th><th title='综合时政与其他'>综合时政</th></tr><tr><th>党的创新理论</th><td class='diag'>18</td><td class=''>1</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>0</td><td class=''>1</td></tr><tr><th>新质生产力与</th><td class=''>3</td><td class='diag'>29</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>4</td></tr><tr><th>五年规划与重</th><td class=''>0</td><td class=''>6</td><td class='diag'>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>3</td></tr><tr><th>法治政府与行</th><td class=''>3</td><td class=''>2</td><td class=''>0</td><td class='diag'>1</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>1</td></tr><tr><th>民生保障与社</th><td class=''>0</td><td class=''>4</td><td class=''>0</td><td class=''>1</td><td class='diag'>1</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class=''>2</td><td class=''>0</td><td class=''>4</td></tr><tr><th>生态文明与绿</th><td class=''>0</td><td class=''>4</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class='diag'>0</td><td class=''>0</td><td class=''>0</td><td class=''>2</td><td class=''>0</td><td class=''>1</td></tr><tr><th>文化自信与守</th><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class='diag'>4</td><td class=''>0</td><td class=''>5</td><td class=''>0</td><td class=''>8</td></tr><tr><th>乡村振兴与城</th><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class='diag'>1</td><td class=''>0</td><td class=''>0</td><td class=''>0</td></tr><tr><th>人才强国与青</th><td class=''>4</td><td class=''>2</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>1</td><td class=''>0</td><td class='diag'>8</td><td class=''>0</td><td class=''>4</td></tr><tr><th>改革创新与系</th><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class=''>0</td><td class='diag'>0</td><td class=''>0</td></tr><tr><th>综合时政与其</th><td class=''>0</td><td class=''>3</td><td class=''>0</td><td class=''>3</td><td class=''>1</td><td class=''>0</td><td class=''>7</td><td class=''>0</td><td class=''>14</td><td class=''>0</td><td class='diag'>40</td></tr></table>
+
+<h2>三、各类 Precision / Recall / Macro-F1（含分子分母）</h2>
+<table><tr><th>主题</th><th class=num>Precision</th><th class=num>分子/分母</th><th class=num>Recall</th><th class=num>分子/分母</th><th class=num>F1</th></tr><tr><td>党的创新理论与重要会议</td><td class=num>64.3%</td><td class=num>18/28</td><td class=num>85.7%</td><td class=num>18/21</td><td class=num><b>73.5%</b></td></tr><tr><td>新质生产力与高质量发展</td><td class=num>56.9%</td><td class=num>29/51</td><td class=num>78.4%</td><td class=num>29/37</td><td class=num><b>65.9%</b></td></tr><tr><td>五年规划与重大战略</td><td class=num>0.0%</td><td class=num>0/0</td><td class=num>0.0%</td><td class=num>0/11</td><td class=num><b>0.0%</b></td></tr><tr><td>法治政府与行政执法</td><td class=num>16.7%</td><td class=num>1/6</td><td class=num>12.5%</td><td class=num>1/8</td><td class=num><b>14.3%</b></td></tr><tr><td>民生保障与社会治理</td><td class=num>50.0%</td><td class=num>1/2</td><td class=num>7.7%</td><td class=num>1/13</td><td class=num><b>13.3%</b></td></tr><tr><td>生态文明与绿色发展</td><td class=num>0.0%</td><td class=num>0/0</td><td class=num>0.0%</td><td class=num>0/7</td><td class=num><b>0.0%</b></td></tr><tr><td>文化自信与守正创新</td><td class=num>28.6%</td><td class=num>4/14</td><td class=num>23.5%</td><td class=num>4/17</td><td class=num><b>25.8%</b></td></tr><tr><td>乡村振兴与城乡融合</td><td class=num>50.0%</td><td class=num>1/2</td><td class=num>100.0%</td><td class=num>1/1</td><td class=num><b>66.7%</b></td></tr><tr><td>人才强国与青年担当</td><td class=num>24.2%</td><td class=num>8/33</td><td class=num>42.1%</td><td class=num>8/19</td><td class=num><b>30.8%</b></td></tr><tr><td>改革创新与系统观念</td><td class=num>0.0%</td><td class=num>0/0</td><td class=num>0.0%</td><td class=num>0/0</td><td class=num><b>0.0%</b></td></tr><tr><td>综合时政与其他</td><td class=num>60.6%</td><td class=num>40/66</td><td class=num>58.8%</td><td class=num>40/68</td><td class=num><b>59.7%</b></td></tr></table>
+<div class=small>Macro-F1 = 11 类 F1 的算术平均 = 31.81%。少数类样本较少导致其召回偏低，属真实小样本波动，未夸大。</div>
+
+<h2>四、阈值与岗位误判代价</h2>
+<div class=box>二元决策：是否属于「曾进入申论的高频必背主题」；漏背会考主题代价远高于多背一条，故阈值偏向召回。 代价设定：<b>漏报(FN)=5，误报(FP)=1</b>。</div>
+<table><tr><th class=num>阈值</th><th class=num>TP</th><th class=num>FP</th><th class=num>FN</th><th class=num>TN</th><th class=num>召回</th><th class=num>精确</th><th class=num>岗位误判代价</th></tr><tr><td class=num>0.1</td><td class=num>78</td><td class=num>32</td><td class=num>35</td><td class=num>57</td><td class=num>69.0%</td><td class=num>70.9%</td><td class=num><b>207</b></td></tr><tr><td class=num>0.2</td><td class=num>78</td><td class=num>31</td><td class=num>35</td><td class=num>58</td><td class=num>69.0%</td><td class=num>71.6%</td><td class=num><b>206</b></td></tr><tr><td class=num>0.3</td><td class=num>78</td><td class=num>31</td><td class=num>35</td><td class=num>58</td><td class=num>69.0%</td><td class=num>71.6%</td><td class=num><b>206</b></td></tr><tr><td class=num>0.4</td><td class=num>78</td><td class=num>31</td><td class=num>35</td><td class=num>58</td><td class=num>69.0%</td><td class=num>71.6%</td><td class=num><b>206</b></td></tr><tr><td class=num>0.5</td><td class=num>78</td><td class=num>30</td><td class=num>35</td><td class=num>59</td><td class=num>69.0%</td><td class=num>72.2%</td><td class=num><b>205</b></td></tr><tr><td class=num>0.6</td><td class=num>78</td><td class=num>30</td><td class=num>35</td><td class=num>59</td><td class=num>69.0%</td><td class=num>72.2%</td><td class=num><b>205</b></td></tr><tr><td class=num>0.7</td><td class=num>77</td><td class=num>30</td><td class=num>36</td><td class=num>59</td><td class=num>68.1%</td><td class=num>72.0%</td><td class=num><b>210</b></td></tr><tr><td class=num>0.8</td><td class=num>77</td><td class=num>30</td><td class=num>36</td><td class=num>59</td><td class=num>68.1%</td><td class=num>72.0%</td><td class=num><b>210</b></td></tr></table>
+<div class=box>推荐阈值 <b>0.5</b>（代价最低）。含义：对新闻工作类公务员备考，宁可多背一条（误报，代价 1），不可漏掉会考的高频主题（漏报，代价 5）。</div>
+
+<div class=pagebreak></div>
+<h2>五、分组误差审计（核查系统性偏见）</h2>
+<div class=small>以「是否把曾进入申论的高频主题漏判/误判」为口径，误报率=FP/(FP+TN)，漏报率=FN/(FN+TP)。</div>
+<table><tr><th>维度</th><th>子群体</th><th class=num>条数</th><th class=num>误报率</th><th class=num>漏报率</th><th class=num>主题准确率</th></tr><tr><td>按来源渠道</td><td>新华网</td><td class=num>82</td><td class=num>55.6%</td><td class=num>13.0%</td><td class=num>46.3%</td></tr><tr><td>按来源渠道</td><td>人民网</td><td class=num>108</td><td class=num>23.3%</td><td class=num>41.5%</td><td class=num>50.9%</td></tr><tr><td>按来源渠道</td><td>人民网·重要讲话数据库</td><td class=num>4</td><td class=num>0.0%</td><td class=num>0.0%</td><td class=num>100.0%</td></tr><tr><td>按来源渠道</td><td>人民网·时政</td><td class=num>8</td><td class=num>0.0%</td><td class=num>100.0%</td><td class=num>62.5%</td></tr><tr><td>按年份</td><td>2026</td><td class=num>202</td><td class=num>33.7%</td><td class=num>31.0%</td><td class=num>50.5%</td></tr><tr><td>按篇幅</td><td>短文(&lt;700字)</td><td class=num>59</td><td class=num>36.8%</td><td class=num>38.1%</td><td class=num>52.5%</td></tr><tr><td>按篇幅</td><td>长文(&gt;=700字)</td><td class=num>143</td><td class=num>31.4%</td><td class=num>29.3%</td><td class=num>49.6%</td></tr></table>
+<div class=warn><b>诚实结论</b>：不同来源存在显著系统性差异——人民网组漏报率 41.5%（把会考主题误归其他类）、新华网组误报率 55.6%。原因是各来源题材与措辞风格不同、且训练集中人民网占比高。这提示<b>不能盲信模型，必须结合来源人工复核</b>，正是本次审计要暴露的边界。</div>
+
+<h2>六、典型错例（24 条，≥20 条要求）与错因归类</h2>
+<table><tr><th class=num>#</th><th>标题</th><th>真值主题</th><th>模型判为</th><th>错因归类</th></tr><tr><td class=num>1</td><td>《星火相传：科技强国的首都人才答卷》出版发行</td><td>人才强国与青年担当</td><td>文化自信与守正创新</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>2</td><td>让世界读懂中国古诗的情感</td><td>综合时政与其他</td><td>人才强国与青年担当</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>3</td><td>美元指数22日下跌</td><td>综合时政与其他</td><td>人才强国与青年担当</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>4</td><td>海南自贸港封关运作成效显现 “零关税”带来多重利好</td><td>法治政府与行政执法</td><td>新质生产力与高质量发展</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>5</td><td>我国最长海底公路隧道服务隧道实现贯通</td><td>五年规划与重大战略</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>6</td><td>2026年前11个月我国交通出行622.8亿人次</td><td>五年规划与重大战略</td><td>新质生产力与高质量发展</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>7</td><td>从欣赏到创造，青年为传统文化添新意</td><td>文化自信与守正创新</td><td>人才强国与青年担当</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>8</td><td>小店添彩 胡同焕新</td><td>文化自信与守正创新</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>9</td><td>中国快递年业务量首次突破2000亿件</td><td>五年规划与重大战略</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>10</td><td>身边的·消费新潮丨在西子湖畔，偶遇“盲盒音乐会”</td><td>文化自信与守正创新</td><td>人才强国与青年担当</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>11</td><td>15个项目携手15省区市 国家队共建规模创历史新高</td><td>人才强国与青年担当</td><td>新质生产力与高质量发展</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>12</td><td>勿让虚构玩梗变成&quot;长期污染&quot;</td><td>新质生产力与高质量发展</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>13</td><td>帮受灾养殖户降低损失</td><td>综合时政与其他</td><td>人才强国与青年担当</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>14</td><td>和音|稳实力,中国贡献给世界的公共产品</td><td>人才强国与青年担当</td><td>新质生产力与高质量发展</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>15</td><td>各地用多彩民俗、熟悉味道迎接冬至 祈愿冬日安康、岁岁平安</td><td>文化自信与守正创新</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>16</td><td>老字号焕“新”颜，走进郑福兰堂</td><td>文化自信与守正创新</td><td>人才强国与青年担当</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>17</td><td>青少年三大球运动会：国手助阵、选材拓宽   排球八强产生</td><td>综合时政与其他</td><td>人才强国与青年担当</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>18</td><td>2000亿件，中国快递跑量又提质</td><td>五年规划与重大战略</td><td>新质生产力与高质量发展</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>19</td><td>国家体育总局部署四方面工作推动2027年体育事业高质量发展</td><td>新质生产力与高质量发展</td><td>党的创新理论与重要会议</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>20</td><td>“万里同归——新时代文物追索返还成果展”在北京开幕 李书磊出席开幕式并致辞</td><td>文化自信与守正创新</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>21</td><td>追光｜他们相聚郑州，为武术而来</td><td>文化自信与守正创新</td><td>综合时政与其他</td><td>兜底类误吸</td></tr><tr><td class=num>22</td><td>韵动节拍丨冬至岁寒，运动生暖</td><td>综合时政与其他</td><td>文化自信与守正创新</td><td>多主题交叉， scored 次高类更贴切</td></tr><tr><td class=num>23</td><td>平安集团推动定点帮扶工作提质增效</td><td>民生保障与社会治理</td><td>新质生产力与高质量发展</td><td>措辞隐晦/主题词未直接出现</td></tr><tr><td class=num>24</td><td>上万个汽车零部件，4小时集齐</td><td>生态文明与绿色发展</td><td>新质生产力与高质量发展</td><td>措辞隐晦/主题词未直接出现</td></tr></table>
+<div class=box><b>三类主要错因</b>：① 措辞隐晦、主题词未直接出现（如以出版/会议标题暗含主题）；② 多主题交叉，评分次高类其实更贴切；③ 兜底类「综合时政与其他」误吸。完整 24 条含原文链接见 <code>results/eval_report.json</code>。</div>
+
+<h2>七、边界清单与人工拍板底线</h2>
+<ul>
+<li><b>未采到的混杂因素</b>：真题命题组实际选题过程、当年时政官方权重、阅卷评分细则、平台算法推荐造成的曝光偏差。</li>
+<li><b>平台采样偏差</b>：2026 年 11–12 月采集集中（861/1010 条），严格时间切分后锁死测试集全部落在 2026 年 12 月，时间代表性有限；来源以人民网为主，存在对该来源风格的过拟合。</li>
+<li><b>分析单元适配说明</b>：本选题属「题材或标题分类类」，标签为可核验真题主题归属，不涉及点赞/评论/转发/收藏/完播率等发布后传播结果，故「相对同账号历史中位数倍率 + 稳定观察窗」条款不适用，改为严格时间切分保证预测时刻可得性。</li>
+<li><b>必须留给人工拍板的底线</b>：主题级命中只作备考参考，最终「背哪条、怎么立意」须人工结合当年考试大纲与权威真题判断；模型的系统性漏报（尤其人民网来源）必须人工复核兜底。</li>
+</ul>
+
+<h2>八、20 条纯人工 vs 模型辅助盲测（本人在做，凭证待附）</h2>
+<div class=warn>⚠️ 此环节须由本人真实完成并附原始打分凭证（Excel 时间戳截图 / 手写拍照），禁止事后补编。
+匿名样本见 <code>盲测打分表_待本人填写.csv</code>，答案见 <code>盲测答案揭晓表_做完再看.csv</code>，步骤见 <code>盲测操作说明.md</code>。
+完成后在此补填：<b>纯人工准确率 ___%（耗时 ___ 秒）／模型辅助准确率 ___%（耗时 ___ 秒）／盲信偏差或人工纠偏案例：___</b>，并插入两张时间戳截图。</div>
+
+<div class=small style="margin-top:14px;border-top:1px solid #cbd5e1;padding-top:6px">
+配套文件：DATA_CARD.md、MODEL_CARD.md、REFORMS精简自查清单.md、results/eval_report.json、results/locked_test.csv、盲测打分表_待本人填写.csv、盲测操作说明.md。
+</div>
+</body></html>

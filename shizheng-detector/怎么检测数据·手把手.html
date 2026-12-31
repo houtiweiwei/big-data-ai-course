@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>怎么检测数据 · 手把手操作手册</title>
+<style>
+  :root{--bg:#faf9f6;--card:#ffffff;--ink:#26241f;--muted:#6b675e;--line:#e5e1d8;--brand:#0f6e56;--brandbg:#e1f5ee;--amber:#854f0b;--amberbg:#faeeda;--blue:#185fa5;--bluebg:#e6f1fb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.8;font-size:15px}
+  .wrap{max-width:880px;margin:0 auto;padding:32px 24px 80px}
+  h1{font-size:26px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 28px}
+  h2{font-size:19px;margin:36px 0 14px;padding-left:12px;border-left:4px solid var(--brand);font-weight:700}
+  h3{font-size:16px;margin:22px 0 10px;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:14px 0}
+  .lead{background:var(--brandbg);border-left:4px solid var(--brand);border-radius:8px;padding:16px 20px;font-size:16px}
+  .step{display:flex;gap:14px;margin:14px 0;align-items:flex-start}
+  .num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .stepbody{flex:1}
+  .k{background:#f1efe8;border:1px solid #d8d3c8;border-radius:5px;padding:1px 7px;font-family:Consolas,monospace;font-size:13px;white-space:nowrap}
+  .path{background:#f1efe8;border:1px solid #d8d3c8;border-radius:6px;padding:10px 14px;font-family:Consolas,monospace;font-size:13px;word-break:break-all;margin:8px 0}
+  .term{background:#1c1c1c;color:#e6e6e6;border-radius:8px;padding:14px 16px;font-family:Consolas,"Microsoft YaHei",monospace;font-size:13px;line-height:1.7;overflow-x:auto}
+  .term .g{color:#5dcaa5}.term .c{color:#9fe1cb}.term .y{color:#fac775}.term .w{color:#fff;font-weight:700}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:#f1efe8;font-weight:700}
+  .tag{display:inline-block;padding:1px 9px;border-radius:20px;font-size:12px;font-weight:700}
+  .t-green{background:var(--brandbg);color:var(--brand)}
+  .t-blue{background:var(--bluebg);color:var(--blue)}
+  .t-amber{background:var(--amberbg);color:var(--amber)}
+  .note{background:var(--amberbg);border-left:4px solid #ba7517;border-radius:8px;padding:14px 18px;font-size:14px}
+  .ok{background:var(--brandbg);border-left:4px solid var(--brand);border-radius:8px;padding:14px 18px}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:6px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .fbox{flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .fbox .t{font-weight:700;font-size:15px;margin-bottom:6px}
+  .fbox .d{font-size:13px;color:var(--muted)}
+  .num-badge{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+  code{font-family:Consolas,monospace;background:#f1efe8;padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>怎么检测数据 · 手把手操作手册</h1>
+  <p class="sub">时政 ↔ 国考/省考/申论 检测器　｜　给完全不懂命令行的同学　｜　双击就能照着做</p>
+
+  <div class="lead">
+    <b>一句话说清"检测"是干啥的：</b>你把一条时政（标题，或标题＋正文）喂给分类器，它帮你回答三件事——
+    <b>① 这条归到哪个考公主题；② 它进没进过国考/省考、进没进过申论；③ 我该怎么掌握、怎么写进申论作文。</b>
+    你不用懂背后的算法，只要会"输标题、按回车、看结果"就行。
+  </div>
+
+  <h2>一、先分清：三种"检测"，按需要选一种</h2>
+  <div class="flow">
+    <div class="fbox"><div class="t"><span class="num-badge">1</span>测一条</div><div class="d">临时想到一条时政，想马上知道进没进考题。<br><b>双击桌面 <span class="k">时政检测器.bat</span></b>，输标题即可。</div></div>
+    <div class="fbox"><div class="t"><span class="num-badge">2</span>测一批</div><div class="d">手头有一个表格（很多条时政），想一次性全测完。<br><b>双击 <span class="k">批量检测.bat</span></b>，填好表格即可。</div></div>
+    <div class="fbox"><div class="t"><span class="num-badge">3</span>全量＋验证</div><div class="d">给老师汇报，证明整套能跑、36 项验证全过。<br><b>双击桌面 <span class="k">时政一键运行.bat</span></b>。</div></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">下面把这三种，一步一步拆开讲。第一次用，建议先从「方式一：测一条」开始。</p>
+
+  <h2>二、方式一：检测一条时政（最常用）</h2>
+  <div class="card">
+    <div class="step"><div class="num">1</div><div class="stepbody">在<b>桌面</b>找到 <span class="k">时政检测器.bat</span>，<b>双击</b>它（图标像一个黑色小窗口）。</div></div>
+    <div class="step"><div class="num">2</div><div class="stepbody">会弹出一个黑窗口，最下面一行写着 <span class="k">请输入时政标题（q 退出）：</span>，光标在那儿闪。</div></div>
+    <div class="step"><div class="num">3</div><div class="stepbody">把你的<b>时政标题</b>粘贴或打进去，按 <b>回车（Enter）</b>。比如粘贴：<br><span class="path">以美丽中国建设全面推进人与自然和谐共生的现代化</span></div></div>
+    <div class="step"><div class="num">4</div><div class="stepbody">它又问 <span class="k">请输入正文/要点（可留空直接回车）：</span>——<b>直接再按一次回车</b>就行（只给标题它也能判；想更准就补一两句正文）。</div></div>
+    <div class="step"><div class="num">5</div><div class="stepbody">结果立刻出来（见下面"怎么看懂结果"）。想再测下一条，重复第 3、4 步；<b>不想测了就输入 <span class="k">q</span> 再回车</b>退出。</div></div>
+  </div>
+  <h3>窗口里实际长这样（和真跑的一模一样）</h3>
+  <div class="term">
+<div class="c">请输入时政标题（q 退出）：</div><span class="w">以美丽中国建设全面推进人与自然和谐共生的现代化</span>
+<div class="c">请输入正文/要点（可留空直接回车）：</div>
+----------------------------------------------------------------------
+时政：<span class="w">以美丽中国建设全面推进人与自然和谐共生的现代化</span>
+归属主题：<span class="c">生态文明与绿色发展</span>
+是否进入国考/省考：<span class="g">是</span>　｜　是否进入申论：<span class="g">是</span>　→　<span class="g">双命中</span>
+----------------------------------------------------------------------
+<span class="y">【申论真题命中（主题级）】</span>
+  · 2025 国考·市(地)以下：《事物在互补中不断发展》
+      命中词：生态文明、绿色发展、生态保护
+<span class="y">① 时政与考题的关系：</span>常识与申论双命中的长效热点……
+<span class="y">② 我该如何掌握：</span>记住"绿水青山就是金山银山""双碳目标"……
+<span class="y">③ 怎么转化为申论能力：</span>可作"生态与经济辩证统一"的分析角度……
+<span class="y">④ 对应培养能力：</span>辩证分析 + 政策理解
+  </div>
+
+  <h2>三、怎么看懂结果（每一行是什么意思）</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:28%">看到这一行</th><th>它在告诉你什么</th></tr>
+      <tr><td><b>归属主题</b></td><td>分类器把这条时政归到了 10 个考公高频主题里的哪一个（如"生态文明与绿色发展""新质生产力与高质量发展"）。后面的括号是贝叶斯模型的交叉验证，两者一致时最稳；有分歧时以对齐真题的规则为准。</td></tr>
+      <tr><td><b>是否进入国考/省考</b></td><td><span class="tag t-green">是</span> 表示这条时政所属的主题，和历年国考/省考真题对得上；<span class="tag t-amber">否</span> 表示暂未直接对上，属于储备素材。</td></tr>
+      <tr><td><b>是否进入申论</b></td><td>更具体一问：进没进过<b>申论作文/材料主题</b>。"双命中"＝申论和行测常识都考过，最值得背。</td></tr>
+      <tr><td><b>【申论真题命中】</b></td><td>列出对得上的<b>真实真题</b>：哪一年、国考还是省考、哪个卷、作文题目叫什么，还给出<b>命中词</b>（哪些词对上的）和<b>来源编号</b>（S1~S10，可回真值表核对）。</td></tr>
+      <tr><td><b>【行测常识命中】</b></td><td>有些时政不进申论作文，但会进<b>行测常识/政治理论</b>题，这里会单独标出来。</td></tr>
+      <tr><td><b>① 关系 ② 掌握 ③ 申论用法 ④ 能力</b></td><td>这四行是"检测器"的核心，不是简单判是/否：<br>① 这条和考题到底是什么关系；② 要背哪些规范表述和关键词；③ 怎么写进申论（立意、分论点、论据）；④ 顺带练哪项考公能力。</td></tr>
+      <tr><td><b>⑤ 原文链接</b></td><td>点开可核对这条时政的原始出处，证明是真实数据、不是编的。</td></tr>
+    </table>
+  </div>
+  <div class="note">
+    <b>一个必须说清的严谨点（老师会问）：</b>这里判的"进了"是<b>主题级命中</b>——即这条时政的主题与某年真题主题有 2 个以上共同核心词，<b>不是</b>说"这句话被原题一字不差抄进了卷子"。每条都打印命中词和来源，方便逐条核对。这样才真实、经得起查。
+  </div>
+
+  <h2>四、方式二：一次检测一整批数据（表格）</h2>
+  <div class="card">
+    <p>如果你手头有<b>很多条</b>时政要一起测，不用一条条敲，用表格一次跑完：</p>
+    <div class="step"><div class="num">1</div><div class="stepbody">打开项目文件夹里的 <span class="k">input.csv</span>（就在 <span class="k">批量检测.bat</span> 旁边）。它现在有 3 条示例。</div></div>
+    <div class="step"><div class="num">2</div><div class="stepbody">用<b>记事本或 Excel</b> 打开，把示例删掉，换成你自己的时政。表格只要两列：<b>title</b>（标题，必填）和 <b>content</b>（正文/要点，可留空）。<b>第一行表头 title、content 不要动</b>，一条时政占一行，保存。</div></div>
+    <div class="step"><div class="num">3</div><div class="stepbody">回到文件夹，<b>双击 <span class="k">批量检测.bat</span></b>。黑窗口一闪，提示"批量检测完成：N 条"就成了。</div></div>
+    <div class="step"><div class="num">4</div><div class="stepbody">打开同文件夹里新生成的 <span class="k">output.csv</span>——你原来的两列后面，会自动多出<b>归属主题、进国考省考(是/否)、进申论(是/否)、命中真题、怎么掌握、申论用法、培养能力</b>这些列，一条一行，一目了然。</div></div>
+  </div>
+  <h3>input.csv 长这样</h3>
+  <div class="term">title,content
+以美丽中国建设全面推进人与自然和谐共生的现代化,生态文明建设，绿水青山就是金山银山
+发展新质生产力 推动高质量发展,科技创新引领产业创新，数字经济与低空经济</div>
+  <p style="font-size:14px;color:var(--muted)">小提示：如果双击 Excel 打开 CSV 中文乱码，用<b>记事本</b>打开最稳妥；保存时保持"CSV（逗号分隔）"格式。</p>
+
+  <h2>五、方式三：一键运行 + 现场验证（给老师演示）</h2>
+  <div class="card">
+    <div class="step"><div class="num">1</div><div class="stepbody">双击桌面 <span class="k">时政一键运行.bat</span>。</div></div>
+    <div class="step"><div class="num">2</div><div class="stepbody">它会自动依次做 4 件事：① 清洗去重 1010 条真实时政 → ② 训练分类器 → ③ 全量检测＋生成网页报告 → ④ 跑 <b>36 项现场验证</b>。</div></div>
+    <div class="step"><div class="num">3</div><div class="stepbody">看到最后 <span class="tag t-green">通过 36 项，失败 0 项　★ 全部验证通过，可以现场演示</span> 就成功了，并会自动打开网页报告 <span class="k">results\detect_report.html</span>。</div></div>
+    <div class="step"><div class="num">4</div><div class="stepbody">想给老师看交互讲解，再双击 <span class="k">时政现场演示.bat</span>，按菜单输数字（推荐先输 <span class="k">1</span> 抽一条真实时政讲）。</div></div>
+  </div>
+
+  <h2>六、常见卡壳怎么办</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:40%">遇到这个情况</th><th>这样处理</th></tr>
+      <tr><td>双击 bat 后窗口一闪就没了</td><td>说明调用出错。别直接双击，先按 <b>Win+R</b>，粘贴项目文件夹路径回车打开，在文件夹地址栏输 <span class="k">cmd</span> 回车，再手打 <span class="k">python predict.py --check</span> 看报错文字，拍给我。</td></tr>
+      <tr><td>提示"输入为空 / 标题不能为空"</td><td>没输标题就按了回车。重新双击，在"请输入时政标题"后面打字再回车。</td></tr>
+      <tr><td>粘贴中文没反应</td><td>黑窗口里 <b>Ctrl+V</b> 粘贴；若不行，点一下窗口标题栏右键 → 标记 → 再粘贴，或直接在 Word 打好复制过来。</td></tr>
+      <tr><td>测出来显示"否"</td><td>正常，说明这条时政主题暂未直接对上历年真题，属储备素材；不代表数据有问题。可换条热点再试，对比着看。</td></tr>
+      <tr><td>想退出</td><td>在"请输入时政标题"那行输 <span class="k">q</span> 回车，或直接关掉黑窗口。</td></tr>
+    </table>
+  </div>
+
+  <div class="ok">
+    <b>记住最短路径就一句：</b>桌面双击 <span class="k">时政检测器.bat</span> → 输标题、回车、正文直接回车 → 看"进没进国考/省考、进没进申论、怎么掌握、怎么写进申论"，输 <span class="k">q</span> 退出。要测一大批就用 <span class="k">批量检测.bat</span>。
+  </div>
+</div>
+</body>
+</html>
