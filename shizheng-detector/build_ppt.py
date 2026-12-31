@@ -116,6 +116,8 @@ def paras(slide, x, y, w, h, items, anchor=MSO_ANCHOR.TOP):
 
 
 def page(kicker, title, num):
+    if not isinstance(num, str):
+        num = f"{num:02d} / {TOTAL_SLIDES}"
     s = prs.slides.add_slide(BLANK); bg(s, BG)
     rect(s, 0, 0, W, 0.13, fill=NAVY)
     txt(s, ML, 0.4, 9.0, 0.3, kicker, 11.5, True, RED)
@@ -126,6 +128,9 @@ def page(kicker, title, num):
     txt(s, ML, 7.06, 8.6, 0.26, "时政 ↔ 国考/省考/申论 主题分类器 ｜ 杨国美 P251012412", 8.5, False, MUTED)
     txt(s, 7.6, 7.06, 5.11, 0.26, "《大数据与人工智能》核心实践 · 2026-12-31", 8.5, False, MUTED, PP_ALIGN.RIGHT)
     return s
+
+
+TOTAL_SLIDES = 14  # 13 页课堂版 + 1 页课后修订记录（与作业「须补齐第 8 页修订记录」对齐）
 
 
 def kpi_tile(s, x, y, w, h, value, label, sub, color=NAVY):
@@ -160,7 +165,7 @@ txt(s, 0.9, 6.05, 11.4, 0.32, "单人 1 人组 ｜ 杨国美（P251012412） ｜
 txt(s, 0.9, 6.46, 11.4, 0.32, "对标岗位：新闻工作类公务员（申论 + 行测常识时政备考）", 12.5, False, "8FA6C0")
 
 # ============ 2 路线 ============
-s = page("汇报路线", "今天讲 6 件事，附 2 页临场速答", "02 / 13")
+s = page("汇报路线", "今天讲 6 件事，附 2 页临场速答", 2)
 road = [
     ("01", "数据与真实性", "1010 条真实时政、6 个公开来源、11 类主题；X 只含发布时刻可得的信息，零目标泄漏"),
     ("02", "切分与三档阶梯", "按发布时间 808 训练 / 202 锁死测试；准确率 33.66% → 44.55% → 50.50%"),
@@ -179,11 +184,11 @@ for i, (n, ttl, desc) in enumerate(road):
     txt(s, cx + 0.28, cy + 0.74, cw_ - 0.5, 0.36, ttl, 16, True, NAVY)
     txt(s, cx + 0.28, cy + 1.16, cw_ - 0.5, 0.82, desc, 11, False, GRAY)
 txt(s, ML, 6.36, CW, 0.32,
-    "老师现场抽问时可直接跳页：附录 A 抽问速答卡（第 12 页）｜ 附录 B 数字口径速查（第 13 页）",
+    "老师现场抽问时可直接跳页：附录 A 抽问速答卡（第 12 页）｜ 附录 B 数字口径速查（第 13 页）｜ 附录 C 课后修订记录（第 14 页）",
     11, False, GRAY)
 
 # ============ 3 数据与真实性 ============
-s = page("01 / 数据与真实性", "分析单元、样本与标签，全部可点开核对", "03 / 13")
+s = page("01 / 数据与真实性", "分析单元、样本与标签，全部可点开核对", 3)
 tiles = [
     ("1010", "有效公开样本", "2021–2026 · 6 个公开来源", NAVY),
     ("6", "个公开来源", "人民网 / 新华网 / 中国政府网等", NAVY),
@@ -223,7 +228,7 @@ paras(s, 7.06, 4.26, 5.38, 2.2, [
 txt(s, 7.06, 6.28, 5.4, 0.28, "证据：DATA_CARD.md 第 4 节字段表（逐列标了「发布前 / 发布后」）", 10, True, BLUE)
 
 # ============ 4 切分与三档阶梯 ============
-s = page("02 / 防泄漏切分", "时间切分 + 三档阶梯：让分数不虚高", "04 / 13")
+s = page("02 / 防泄漏切分", "时间切分 + 三档阶梯：让分数不虚高", 4)
 txt(s, ML, 1.52, 8.0, 0.26, "按 publish_date 严格时间切分，不打乱、不对测试集调参", 10.5, False, GRAY)
 # 时间条
 rrect(s, ML, 1.84, 9.62, 0.74, BLUE_SOFT, "9DB8EE", r=0.06)
@@ -259,7 +264,7 @@ txt(s, ML, 6.46, CW, 0.3,
     10.5, False, GRAY)
 
 # ============ 5 指标与阈值 ============
-s = page("03 / 指标与阈值", "混淆矩阵、P/R 与岗位代价：阈值怎么定", "05 / 13")
+s = page("03 / 指标与阈值", "混淆矩阵、P/R 与岗位代价：阈值怎么定", 5)
 tw2 = (5.58 - 0.2) / 2
 met = [
     ("50.50%", "准确率", "锁死测试 202 条", NAVY),
@@ -306,7 +311,7 @@ txt(s, ML + 0.22, 6.5, CW - 0.44, 0.28,
     11.2, True, RED)
 
 # ============ 6 分组审计 ============
-s = page("04 / 分组审计", "主动暴露偏见：分组误差与边界清单", "06 / 13")
+s = page("04 / 分组审计", "主动暴露偏见：分组误差与边界清单", 6)
 # 两张审计卡
 aud = [
     ("来源审计 · 人民网", "漏报率 41.5%", "会考主题被漏掉（代价 ×5）", 0.415, RED, RED_SOFT, "E6B4AC"),
@@ -355,7 +360,7 @@ txt(s, ML, 6.4, CW, 0.3,
     10.8, False, GRAY)
 
 # ============ 7 盲测总览 ============
-s = page("05 / 20 条盲测", "纯人工 40% vs 人机 55%：提分 3 条，也会带偏", "07 / 13")
+s = page("05 / 20 条盲测", "纯人工 40% vs 人机 55%：提分 3 条，也会带偏", 7)
 bt = [
     ("① 纯人工独立判断", "40%", "8 / 20", "耗时 43 秒", 0.40, NAVY, WHITE, LINE, "先只看匿名样本，独立判断"),
     ("② 模型单独建议", "40%", "8 / 20", "锁死测试集", 0.40, TEAL, TEAL_SOFT, "A9D4CC", "不给人工，只看模型建议"),
@@ -393,7 +398,7 @@ txt(s, ML, 6.4, CW, 0.3,
 
 # ============ 8 盲测逐条复盘（人工判断这一面） ============
 BI = json.load(open(os.path.join(BASE, "盲测逐条结果分析.json"), encoding="utf-8"))
-s = page("05 / 20 条盲测 · 逐条复盘", "20 条逐条看：人工判断哪里对、哪里被带偏", "08 / 13")
+s = page("05 / 20 条盲测 · 逐条复盘", "20 条逐条看：人工判断哪里对、哪里被带偏", 8)
 txt(s, ML, 1.5, 7.0, 0.28,
     "每格：人工初始判断（✓ 对 / ✗ 错）｜ 下方为看模型后的重判 ｜ 粗框 = 改判", 10.3, False, GRAY)
 grid_x, grid_y = ML, 1.92
@@ -460,15 +465,15 @@ txt(s, ML, 6.44, CW, 0.3,
     10, False, GRAY)
 
 # ============ 8 GitHub ============
-s = page("06 / GitHub 留痕", "代码、评测与自审都在线上，可当场打开", "09 / 13")
+s = page("06 / GitHub 留痕", "代码、评测与自审都在线上，可当场打开", 9)
 rrect(s, ML, 1.62, CW, 0.82, NAVY, None)
 txt(s, ML + 0.32, 1.78, 7.2, 0.3, "github.com/houtiweiwei/big-data-ai-course", 13.5, True, WHITE)
-txt(s, 8.0, 1.82, 4.4, 0.28, "61 个合规文件 · 首页已整理成作品集 · 47 项验证全过", 9.5, False, "A9BBD0", PP_ALIGN.RIGHT)
+txt(s, 8.0, 1.82, 4.4, 0.28, "76 个合规文件 · 首页已整理成作品集 · 47 项验证全过", 9.5, False, "A9BBD0", PP_ALIGN.RIGHT)
 
 steps = [
     ("① 自检 Issue #1", "严谨评测口径 / 近重复 / 边界复查，已关闭", "已留痕"),
     ("② 自审 PR #2（已合并）", "正文 3084 字 + 自审评论：三处关键否决", "单人组自我复查"),
-    ("③ 修订 PR（待课后）", "12/31 记老师意见 → 1/1 18:00 前合入", "链接回填学习通"),
+    ("③ 课后修订 PR #4（已合并）", "12/31 现场意见「没有调用 Python」→ 离线页联动 Python + 内嵌 NB 模型", "12/31 当天合入 main"),
 ]
 for i, (t1, t2, tag) in enumerate(steps):
     cx = ML + i * 4.12
@@ -495,7 +500,7 @@ for i, (tag, q, a, src) in enumerate(qs):
 txt(s, ML, 6.44, CW, 0.3, "现场三类抽问的完整 30 秒答法 → 翻到附录 A（第 12 页）照着说即可。", 10.8, False, GRAY)
 
 # ============ 9 加分项与长期价值 ============
-s = page("07 / 长期价值", "从一条检测，到长期陪跑考公备考", "10 / 13")
+s = page("07 / 长期价值", "从一条检测，到长期陪跑考公备考", 10)
 feats = [
     ("加分项 01", "动态交互网页", "深色星空界面，输入时政真调用分类器：主题 + 置信度分布 + 申论 / 常识命中"),
     ("加分项 02", "单文件离线版", "一个 HTML 双击即开、断网可用；连上 Python 本地服务就现场调 Python 算，连不上自动回退内嵌 NB 模型"),
@@ -528,11 +533,11 @@ txt(s, ML, 6.36, CW, 0.3,
     "一句话：不是一次性作业——输入任意时政就能用，每年自动长大，长期陪跑考公备考。", 10.8, False, GRAY)
 
 # ============ 10 复现与提交 ============
-s = page("08 / 复现与提交", "一条命令复算，一个压缩包交齐", "11 / 13")
+s = page("08 / 复现与提交", "一条命令复算，一个压缩包交齐", 11)
 rrect(s, ML, 1.62, 5.85, 2.56, NAVY, None)
 txt(s, ML + 0.34, 1.82, 5.2, 0.26, "复现命令", 10.5, True, "A9BBD0")
 txt(s, ML + 0.34, 2.2, 5.2, 1.34, "cd shizheng-detector\npython evaluate.py\npython verify.py", 14.5, False, "E2E8F0", spacing=1.32, font="Consolas")
-txt(s, ML + 0.34, 3.68, 5.2, 0.28, "只用标准库 · 无需联网 · 零第三方依赖 · 47 项全过", 10, False, "9FB6CE")
+txt(s, ML + 0.34, 3.68, 5.2, 0.28, "只用标准库 · 无需联网 · 零第三方依赖 · 47 项全过（+ 离线 6 项 / 联动 15 项）", 10, False, "9FB6CE")
 
 rrect(s, ML, 4.32, 5.85, 1.94, WHITE, LINE)
 txt(s, ML + 0.3, 4.46, 5.2, 0.28, "evaluate.py 会复算出什么", 11.5, True, RED)
@@ -546,19 +551,19 @@ ck = [
     "可运行源代码 + DATA_CARD / MODEL_CARD / README（含 python evaluate.py）",
     "脱敏分析表与结果表：data/ 清洗表、results/eval_report.json",
     "《评测与审计报告》PDF",
-    "12 月 31 日课堂汇报 PPT（11 页正文 + 2 页附录）",
+    "12 月 31 日课堂汇报 PPT（11 页正文 + 2 页附录 + 1 页课后修订记录）",
     "学习通文本框：GitHub 仓库链接 + 修订 PR 链接",
     "zip 命名：组号_项目简称_分类器建模与评测.zip",
 ]
 paras(s, 7.02, 2.2, 5.42, 3.0,
       [{'runs': [("✓  ", 11.5, True, TEAL), (t, 11, False, INK)], 'after': 10} for t in ck])
 txt(s, 7.02, 5.5, 5.4, 0.56,
-    "提交包 66 文件 / 6.91MB：不含模型权重、大体积原始数据、盲测答案表，无任何密钥。", 10.3, False, GRAY, spacing=1.18)
+    "提交包 76 文件 / 8.3MB：不含模型权重、大体积原始数据、盲测答案表，无任何密钥。", 10.3, False, GRAY, spacing=1.18)
 txt(s, ML, 6.44, CW, 0.3,
     "老师要现场看：桌面双击「时政检测器·离线保存版.html」→ 输入陌生时政 → 当场出结果（连上 Python 本地服务就现场调 Python 算，连不上自动用内嵌模型兜底，结果区标注来源）。", 10.8, False, GRAY)
 
 # ============ 11 附录 A 抽问速答 ============
-s = page("附录 A / 现场抽问", "三类抽问 · 每题 30 秒答法", "12 / 13")
+s = page("附录 A / 现场抽问", "三类抽问 · 每题 30 秒答法", 12)
 qa = [
     ("抽问 ① · 特征可得性", BLUE, BLUE_SOFT, [
         ("「这一列在预测那一刻真的拿得到吗？」", 11.5, True, NAVY),
@@ -603,7 +608,7 @@ for i, (ttl, col, fl, lines, src) in enumerate(qa):
     txt(s, cx + 0.26, 6.36, qw3 - 0.46, 0.3, src, 8.8, True, col)
 
 # ============ 12 附录 B 数字口径 ============
-s = page("附录 B / 数字口径", "每个数字从哪来、怎么复算", "13 / 13")
+s = page("附录 B / 数字口径", "每个数字从哪来、怎么复算", 13)
 rows = [
     ["数字 / 结论", "含义", "出处（文件 · 字段）", "复算"],
     ["1010 / 808 / 202", "有效样本；训练 / 锁死测试条数", "data/effective_shizheng.csv", "evaluate.py"],
@@ -644,6 +649,55 @@ for i in range(len(rows)):
         r.font.name = "Microsoft YaHei"
         _ea(r)
 txt(s, ML, 6.62, CW, 0.28, "口径统一：全部来自 results/eval_report.json、盲测原始凭证与 verify.py，可当场 `python evaluate.py` 复算。", 10, False, GRAY)
+
+# ============ 13 课后修订记录（与《上线评估路演文稿》第 8 页同一张表） ============
+s = page("附录 C / 课后修订", "现场老师指出「没有调用 Python」→ 课后改了哪两处", 14)
+txt(s, ML, 1.5, CW, 0.28,
+    "12 月 31 日课堂现场：老师看完分类器后只说了「没有调用 Python」这一句，没有其它追问。课后当天完成两处实质修改并验证，模型本身与核心指标未改动。",
+    10.6, False, INK)
+rrows = [
+    ["序号", "现场被指出的问题", "修改对象（特征 / 阈值 / 规则 / 上线结论）", "修改前后变化 / 核验"],
+    ["1", "离线 HTML 没有调用 Python，只靠网页内写死的静态规则",
+     "离线页新增「动态检测器（Python 本地服务）」联动：先探测 /py-api/ping，再请求 /py-api/analyze",
+     "连上显示「Python 实时服务」并标注来源；连不上自动回退内嵌 NB 模型；Python 在线时 11 类分布逐项最大差 0.0000；verify_offline_dynamic.py 15 项 + verify 47 项全过"],
+    ["2", "离线兜底也不能只靠静态规则，要能跑真模型",
+     "离线页内嵌真实朴素贝叶斯：topic_model.json 只取非默认值 139,909 条 log_prob（vocab 45837 / 训练 808 / 11 类）",
+     "verify_offline_nb.py 6 项全过：6 条样本的 NB 主题 / 置信度 / 规则主题 / 11 项融合分布与 Python 逐项一致（容差 1e-4）"],
+]
+rcolw = [0.62, 3.2, 4.4, 3.87]
+rtbl = s.shapes.add_table(len(rrows), 4, Inches(ML), Inches(1.98), Inches(CW), Inches(1.1 * len(rrows))).table
+rtbl.first_row = False
+rtbl.horz_banding = False
+for j, w_ in enumerate(rcolw):
+    rtbl.columns[j].width = Inches(w_)
+for i in range(len(rrows)):
+    rtbl.rows[i].height = Inches(0.46 if i == 0 else 1.16)
+    for j in range(4):
+        cell = rtbl.cell(i, j)
+        cell.margin_left = Inches(0.09); cell.margin_right = Inches(0.07)
+        cell.margin_top = Inches(0.04); cell.margin_bottom = Inches(0.04)
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = C(AMBER if i == 0 else (WHITE if i % 2 else "F6F8FB"))
+        tf = cell.text_frame
+        tf.word_wrap = True
+        p = tf.paragraphs[0]
+        p.line_spacing = 1.08
+        r = p.add_run(); r.text = rrows[i][j]
+        r.font.size = Pt(10.2 if i else 10.6)
+        r.font.bold = (i == 0) or (j == 0 and i > 0)
+        r.font.color.rgb = C(WHITE if i == 0 else (NAVY if j == 0 else INK))
+        r.font.name = "Microsoft YaHei"
+        _ea(r)
+
+rrect(s, ML, 4.86, CW, 1.86, BLUE_SOFT, "B8CDF7")
+txt(s, ML + 0.3, 4.98, 6.0, 0.28, "核验摘要（12-31 当天复核，数据未因修订重算）", 11.5, True, BLUE)
+paras(s, ML + 0.3, 5.3, CW - 0.6, 1.36, [
+    {'runs': [("① 核验：", 10.6, True, NAVY), ("verify.py 47 项 / verify_offline_nb.py 6 项 / verify_offline_dynamic.py 15 项，全部通过；分布对比逐项最大差 0.0000。", 10.6, False, INK)], 'after': 4},
+    {'runs': [("② 口径：", 10.6, True, NAVY), ("三档阶梯取自 2026-12-27 eval_report —— 准确率 50.50%、Macro-F1 31.81%；与本轮修订前一致，未重算。", 10.6, False, INK)], 'after': 4},
+    {'runs': [("③ 边界：", 10.6, True, NAVY), ("只改「离线页是否真调模型 / 是否存在真模型」，未改模型本身；盲测与 20 条逐条结果未掺入重算；核心指标保持不变。", 10.6, False, INK)], 'after': 4},
+    {'runs': [("④ 留痕：", 10.6, True, NAVY), ("PR #4 已合并到 main（github.com/houtiweiwei/big-data-ai-course/pull/4）。", 10.6, False, INK)], 'after': 0},
+])
 
 out = os.path.join(BASE, "12月31日课堂汇报.pptx")
 prs.save(out)
