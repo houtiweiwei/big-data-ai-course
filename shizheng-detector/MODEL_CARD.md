@@ -73,6 +73,6 @@
 
 ## 7. 一键复现与依赖声明
 
-- **一键复现命令**：`python evaluate.py`（输出 `results/eval_report.json` 全部核心指标）；现场验证 `python verify.py`（45 项全过）；抽检 `python sample_check.py`（10 条）。
+- **一键复现命令**：`python evaluate.py`（输出 `results/eval_report.json` 全部核心指标）；现场验证 `python verify.py`（47 项全过）；抽检 `python sample_check.py`（10 条）。
 - **随机种子**：`SEED = 20261224`（仅用于抽检与盲测抽样打乱；朴素贝叶斯训练为确定性过程，无随机性）。
 - **主要依赖与第三方开源/AI 辅助声明**：**零第三方依赖**，纯 Python 标准库（`csv/json/math/re/random/collections/datetime` 等），断网可跑、无需 `pip install`；无预训练权重与外部模型调用。开发过程借助 AI 助手编写与核查代码/文档，所有数据、指标与结论均经本地脚本实测复算，未虚构。
