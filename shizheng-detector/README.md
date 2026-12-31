@@ -14,7 +14,9 @@ python evaluate.py
 按发布时间严格时间切分（早先 808 条训练 / 近期 202 条锁死测试），在同一测试集上并列三档阶梯
 （多数类 / 仅上下文 / 上下文+文本），复算出准确率、混淆矩阵（含条数）、Precision／Recall／Macro-F1
 （附分子分母）、5 折均值±标准差、分组误差审计、阈值与岗位误判代价、20 条盲测匿名样本，
-输出到 `results/eval_report.json`。详细口径见 `DATA_CARD.md`、`MODEL_CARD.md`、`评测与审计报告.md`。
+输出到 `results/eval_report.json`。详细口径见 `DATA_CARD.md`、`MODEL_CARD.md`、`评测与审计报告.pdf`。
+
+> **提交包合规说明**：按作业要求「不含本地模型权重等无关大体积目录」，提交压缩包未打包 15 MB 的 `results/topic_model.json`；复现评测命令 `python evaluate.py` 从头训练、不依赖该权重。若现场要演示检测器交互，先运行 `python topic_classifier.py` 即可在本地重建模型权重（约 1 秒）。
 
 ---
 
