@@ -14,6 +14,7 @@
   - 每条命中都附公开来源编号（S1–S10），可点原链接核对
 """
 import json
+import math
 import os
 import sys
 
@@ -84,6 +85,34 @@ def analyze(title, content, model=None, data_type=""):
         "shenlun_hits": shenlun_hits,
         "changshi_hits": changshi_hits,
     }
+
+
+def fusion_distribution(model, title, content):
+    """规则（对齐真题，为主）+ 朴素贝叶斯（交叉验证）融合的可视化置信度分布。
+
+    返回 11 个主题的 {topic, p}，按 p 降序。权重：0.88 规则 + 0.12 贝叶斯；
+    规则权重里标题命中记 3 分、正文命中记 1 分。web_app 与离线单文件版共用此口径。
+    """
+    text = f"{title} {content or ''}"
+    rule = {}
+    for name, kws in TC.KEYWORDS.items():
+        if not kws:
+            rule[name] = 0.0
+            continue
+        rule[name] = sum(3 if k in (title or "") else 1 for k in kws if k in text)
+    rmax = max(rule.values()) or 1.0
+    zr = {c: (rule[c] - rmax) / max(1.0, rmax / 5.0) for c in rule}
+    _, _, scores = TC.predict(model, title, content or "")
+    sv = sorted(scores.values(), reverse=True)
+    top, second = sv[0], sv[1] if len(sv) > 1 else sv[0] - 10
+    bt = max(2.0, (top - second) / 2.2)
+    zb = {c: (scores[c] - top) / bt for c in scores}
+    logits = {c: 0.88 * zr[c] + 0.12 * zb[c] for c in rule}
+    m = max(logits.values())
+    exps = [(c, math.exp(logits[c] - m)) for c in logits]
+    tot = sum(e for _, e in exps) or 1.0
+    ordered = sorted(exps, key=lambda kv: kv[1], reverse=True)
+    return [{"topic": c, "p": round(e / tot, 4)} for c, e in ordered]
 
 
 def format_report(res, source_url="", show_title=True):

@@ -41,6 +41,9 @@ def load_csv(p):
 
 
 def main():
+    global MODEL_VOCAB, TC_MODEL
+    TC_MODEL = D.load_model()
+    MODEL_VOCAB = int(TC_MODEL.get("vocab_size", 0))
     print("=" * 72)
     print("  现场验证程序 · 时政↔考题↔申论 检测器")
     print("=" * 72)
@@ -194,6 +197,41 @@ def main():
     check("自编抽检工具10条机器核验全通过（真伪核验与模型评测分离）",
           sc["抽检条数"] == 10 and sc["机器核验通过数"] == 10 and sc["随机种子"] == 20261224)
 
+
+    # 离线单文件版：必须真的内嵌朴素贝叶斯模型（而不是只写「规则归一化」）
+    off_html = os.path.join(BASE, "时政检测器·离线保存版.html")
+    if os.path.exists(off_html):
+        off = open(off_html, encoding="utf-8").read()
+        emb = None
+        try:
+            import re as _re
+            mm = _re.search(r'const D = (\{.*?\});\nconst TOPICS', off, _re.S)
+            emb = json.loads(mm.group(1)).get("model") if mm else None
+        except Exception:
+            emb = None
+        check("离线单文件版内嵌真实 NB 模型（页面内 nbPredict/fusionDistribution 可跑）",
+              emb is not None and emb.get("v") == MODEL_VOCAB and "nbPredict" in off
+              and "fusionDistribution" in off and "0.88*zr" in off.replace(" ", "")
+              and "主题词命中得分归一化" not in off,
+              f"内嵌模型 {emb.get('v') if emb else '-'} 特征 / {emb.get('n') if emb else '-'} 条训练")
+        try:
+            import subprocess as _sp, tempfile as _tf
+            node = r"C://Users//houti//.workbuddy//binaries//node//versions//22.22.2-2//node.exe"
+            if not os.path.exists(node):
+                node = "node"
+            m2 = _re.search(r"<script>([\s\S]*)</script>", off)
+            js = m2.group(1).replace("init();", "")
+            js += "\nconsole.log(JSON.stringify([nbPredict('发展新质生产力 推动高质量发展','科技创新是核心要素').topic, ruleLabel('发展新质生产力 推动高质量发展','科技创新是核心要素')]));"
+            tmp = os.path.join(_tf.gettempdir(), "_verify_offline.js")
+            open(tmp, "w", encoding="utf-8").write(js)
+            out = _sp.run([node, tmp], capture_output=True, text=True, timeout=180).stdout.strip().splitlines()[-1]
+            jr = json.loads(out)
+            check("离线单文件版 JS 真实出分（与 Python 同结论）",
+                  jr[0] == TC.predict(TC_MODEL, "发展新质生产力 推动高质量发展", "科技创新是核心要素")[0]
+                  and jr[1] == TC.rule_label("发展新质生产力 推动高质量发展", "科技创新是核心要素"),
+                  f"JS→{jr[0]} / {jr[1]}")
+        except Exception as e:
+            check("离线单文件版 JS 真实出分（与 Python 同结论）", False, str(e)[:80])
     print("\n" + "=" * 72)
     print(f"  验证结果：通过 {PASSED} 项，失败 {FAILED} 项")
     print("  ★ 全部验证通过，可以现场演示！" if FAILED == 0 else "  ! 有验证项失败")

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.pyc
+_vframes/
+_probe*.py
+_p.py
+_p2.py
+_p3.py
+output.csv
+_t.csv
+_t_out.csv
+.DS_Store
+Thumbs.db

@@ -50,6 +50,7 @@
   .topic-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px solid var(--cyan);border-radius:10px;padding:13px 16px;background:rgba(45,212,191,.06);margin-bottom:16px;animation:fadein .4s}
   .topic-hero .t{font-size:20px;font-weight:700;color:var(--cyan)}
   .topic-hero .sub{font-size:12px;color:var(--muted)}
+  .topic-hero .fusion{margin-top:6px;font-size:11px;color:var(--dim);border-top:1px dashed var(--line);padding-top:6px}
   .flags{display:flex;gap:8px;flex-wrap:wrap}
   .flag{font-size:12px;font-weight:700;padding:4px 11px;border-radius:6px}
   .flag.yes{background:rgba(52,211,153,.14);color:var(--green);border:1px solid rgba(52,211,153,.4)}
@@ -108,7 +109,7 @@
         <div class="fnode model" id="fnModel">分类器模型</div><div class="farrow"></div>
         <div class="fnode" id="fnOut">置信度 + 真题</div>
       </div>
-      <div class="note">真实调用已训练的主题分类器（<span id="vocab">45323</span> 特征），每次输入实时计算，不是预设答案。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。</div>
+      <div class="note"><b>规则为主题主判（0.88）+ 已训练朴素贝叶斯（字符 n-gram，<span id="vocab">45837</span> 特征、808 条训练样本，权重 0.12）实时输出联合置信度</b>，每次输入现场计算：先由 Python <code>detector.py</code> 用真模型算准出概率，再按 0.88/0.12 融合成下面的置信度分布。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。</div>
     </div>
 
     <div class="card">
@@ -146,13 +147,14 @@ function render(res){
   let html = '';
   html += `<div class="topic-hero"><div><div class="t">${esc(res.topic)}</div>
     <div class="sub">贝叶斯交叉验证：${esc(res.ml_topic)}（${res.agree?'一致 ✓':'有分歧，以对齐真题的规则为准'}）</div></div>
+    <div class="fusion">规则 0.88（对齐真题主题词）＋ 朴素贝叶斯 0.12（字符 n-gram 模型）· 主题置信度 = 融合分布最高项</div>
     <div class="flags">
       <span class="flag ${res.in_exam?'yes':'no'}">国考/省考：${res.in_exam?'是 ✓':'否'}</span>
       <span class="flag ${res.in_shenlun?'yes':'no'}">申论：${res.in_shenlun?'是 ✓':'否'}</span>
       <span class="flag rel">${esc(res.relation_level)}</span>
     </div></div>`;
 
-  html += `<div class="sec-title">各主题置信度分布 · 规则对齐真题为主 + 贝叶斯交叉验证</div>`;
+  html += `<div class="sec-title">各主题置信度分布 · 规则 0.88 + 朴素贝叶斯 0.12 融合（Python 模型实时计算）</div>`;
   res.distribution.forEach((d,i)=>{
     const c = COLORS[i % COLORS.length];
     const w = Math.max(1.5, d.p*100);

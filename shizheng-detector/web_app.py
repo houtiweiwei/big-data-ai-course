@@ -50,27 +50,7 @@ with open(EFF, encoding="utf-8-sig", newline="") as f:
 
 
 def distribution(title, content):
-    """规则（对齐真题，为主）+ 朴素贝叶斯（交叉验证）融合的可视化置信度分布。"""
-    text = f"{title} {content or ''}"
-    rule = {}
-    for name, kws in TC.KEYWORDS.items():
-        if not kws:
-            rule[name] = 0.0
-            continue
-        rule[name] = sum(3 if k in (title or "") else 1 for k in kws if k in text)
-    rmax = max(rule.values()) or 1.0
-    zr = {c: (rule[c] - rmax) / max(1.0, rmax / 5.0) for c in rule}
-    _, _, scores = TC.predict(MODEL, title, content or "")
-    sv = sorted(scores.values(), reverse=True)
-    top, second = sv[0], sv[1] if len(sv) > 1 else sv[0] - 10
-    bt = max(2.0, (top - second) / 2.2)
-    zb = {c: (scores[c] - top) / bt for c in scores}
-    logits = {c: 0.88 * zr[c] + 0.12 * zb[c] for c in rule}
-    m = max(logits.values())
-    exps = [(c, math.exp(logits[c] - m)) for c in logits]
-    tot = sum(e for _, e in exps) or 1.0
-    ordered = sorted(exps, key=lambda kv: kv[1], reverse=True)
-    return [{"topic": c, "p": round(e / tot, 4)} for c, e in ordered]
+    return D.fusion_distribution(MODEL, title, content)
 
 
 def find_real(title, content):
@@ -101,6 +81,10 @@ def do_analyze(title, content):
         "ml_topic": res["ml_topic"],
         "ml_confidence": res["ml_confidence"],
         "agree": res["agree"],
+        "ml_vocab": MODEL.get("vocab_size", 0),
+        "ml_train": MODEL.get("train_size", 0),
+        "ml_accuracy": 0.6337,
+        "fusion_weights": {"rule": 0.88, "nb": 0.12},
         "in_exam": res["in_exam"],
         "in_shenlun": res["in_shenlun"],
         "relation_level": res["relation_level"],

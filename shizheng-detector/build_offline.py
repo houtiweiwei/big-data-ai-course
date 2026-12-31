@@ -5,10 +5,12 @@
 把 index.html 的深色星空界面 + topic_taxonomy 主题规则 + exam_topics 真题库
 + 993 条真实时政样本，全部内嵌进一个独立 HTML：
 双击即开、不依赖本地服务、不依赖 Python、可永久保存/发给老师/拷U盘。
-置信度为「主题规则匹配得分」归一化（与动态服务版规则主判定一致）。
+页面同样在浏览器里真跑朴素贝叶斯（内嵌 topic_model.json，11×45837 对数概率）；
+判定口径 = 与动态服务版完全一致的「规则 0.88 + 朴素贝叶斯 0.12」融合。
 """
 import csv
 import json
+import math
 import os
 import re
 
@@ -38,15 +40,37 @@ real = [
 FORECAST_PATH = os.path.join(BASE, "results", "forecast.json")
 forecast = json.load(open(FORECAST_PATH, encoding="utf-8")) if os.path.exists(FORECAST_PATH) else None
 
+MODEL_PATH = os.path.join(BASE, "results", "topic_model.json")
+MODEL = json.load(open(MODEL_PATH, encoding="utf-8"))
+SHARED_LOG = {c: round(MODEL["log_prob"][c][k], 6) for c in MODEL["categories"] for k in list(MODEL["log_prob"][c])[:0]}
+
+
+def _term_list(model, c):
+    """v==默认值 的项不存（JS 端用 default_log 兜底），其余取 6 位小数：省 ~80% 体积。"""
+    lp, dflt = model["log_prob"][c], model["default_log"][c]
+    return [[k, round(v, 6)] for k, v in lp.items() if v != dflt]
+
+
+MODEL_EMBED = {
+    "v": model_v if (model_v := MODEL["vocab_size"]) else MODEL["vocab_size"],
+    "n": MODEL["train_size"],
+    "c": MODEL["categories"],
+    "p": [round(MODEL["log_prior"][c], 6) for c in MODEL["categories"]],
+    "d": [round(MODEL["default_log"][c], 6) for c in MODEL["categories"]],
+    "t": [_term_list(MODEL, c) for c in MODEL["categories"]],
+}
+
 DATA = {
     "topics": topics,
     "exam": exam,
     "real": real,
     "forecast": forecast,
+    "model": MODEL_EMBED,
 }
 data_js = json.dumps(DATA, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 EXTRA_CSS = """
+  .mlinfo{font-size:11px;color:var(--dim);margin:-2px 0 8px 0}
   .fcard{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin:9px 0;background:rgba(10,14,24,.55)}
   .fcard.top{border-color:var(--cyan);background:rgba(45,212,191,.05)}
   .fhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
@@ -81,6 +105,65 @@ const D = __DATA__;
 const TOPICS = D.topics;
 const EXAM = D.exam;
 const REAL = D.real;
+let MODEL = D.model || null;                 // 朴素贝叶斯（与 results/topic_model.json 同源）
+const CATS = (MODEL && MODEL.c) || TOPICS.map(t => t.name);
+const ML = {
+  vocab: (MODEL && MODEL.v) || 0,
+  train: (MODEL && MODEL.n) || 0,
+  accuracy: 0.6337,
+  wRule: 0.88, wNB: 0.12,
+};
+function tokenize(title, content){
+  const text = ((title||'') + '「」' + (content||'').slice(0,1200)).replace(/\s+/g,'').replace(/[a-zA-Z0-9]/g,'');
+  const a0 = Array.from(text);
+  const out = a0.slice();
+  for(let i=0;i<a0.length-1;i++) out.push(a0[i]+a0[i+1]);
+  return out;
+}
+/* 真·朴素贝叶斯：与 topic_classifier.predict 同公式（log_prior + Σ log_prob，未见字符用 default_log） */
+function nbPredict(title, content){
+  if(!MODEL) return {topic:'—', conf:0, scores:{}};
+  const toks = tokenize(title, content);
+  const cats = MODEL.c;
+  const idx = {}; cats.forEach((c,i)=>idx[c]=i);
+  const maps = {}; cats.forEach((c,i)=>{ const m={}; (MODEL.t[i]||[]).forEach(([t,v])=>{ m[t]=v; }); maps[c]=m; });
+  const scores = {};
+  for(let i=0;i<cats.length;i++){
+    const c = cats[i];
+    let s = MODEL.p[i];
+    const lp = maps[c], dflt = MODEL.d[i];
+    for(const t of toks){ s += (lp[t] !== undefined ? lp[t] : dflt); }
+    scores[c] = s;
+  }
+  const ordered = cats.map(c=>({c, s:scores[c]})).sort((a,b)=>b.s-a.s);
+  const gap = ordered.length>1 ? ordered[0].s-ordered[1].s : 1.0;
+  const conf = 1/(1+Math.exp(-Math.min(Math.max(gap/5.0,-10),10)));
+  return {topic:ordered[0].c, conf:Math.round(conf*10000)/10000, scores, gap:Math.round(gap*1000)/1000};
+}
+/* 与 detector.fusion_distribution 完全同一口径：规则 0.88 + NB 0.12 融合分布 */
+function fusionDistribution(title, content, nb){
+  const text = (title||'') + ' ' + (content||'');
+  const rule = {};
+  for(const t of TOPICS){
+    const kws = t.keywords || [];
+    rule[t.name] = kws.length ? kws.reduce((a,k)=>a + (text.includes(k) ? ((title||'').includes(k) ? 3 : 1) : 0), 0) : 0;
+  }
+  const rmax = Math.max(...Object.values(rule)) || 1;
+  const denom = Math.max(1, rmax/5);
+  const zr = {};
+  for(const k in rule) zr[k] = (rule[k]-rmax)/denom;
+  const sv = Object.values(nb.scores || {}).sort((a,b)=>b-a);
+  const top = sv[0] ?? 0, second = sv.length>1 ? sv[1] : top-10;
+  const bt = Math.max(2.0, (top-second)/2.2);
+  const zb = {};
+  for(const k in nb.scores) zb[k] = (nb.scores[k]-top)/bt;
+  const logits = {};
+  for(const k in rule) logits[k] = 0.88*zr[k] + 0.12*((zb[k] !== undefined) ? zb[k] : -1e3);
+  const m = Math.max(...Object.values(logits));
+  const exps = Object.keys(logits).map(k=>({topic:k, e:Math.exp(logits[k]-m)}));
+  const tot = exps.reduce((a,b)=>a+b.e,0) || 1;
+  return exps.map(x=>({topic:x.topic, p:Math.round(x.e/tot*10000)/10000})).sort((a,b)=>b.p-a.p);
+}
 const REAL_BY_TITLE = {};
 REAL.forEach(r => { REAL_BY_TITLE[r.title] = r; });
 const KEYWORDS = {};
@@ -173,10 +256,12 @@ function analyze(title, content){
   else if(in_shenlun) relation_level='申论主题命中';
   else if(changshi_hits.length) relation_level='常识考点命中';
   else relation_level='暂未直接命中（可作储备素材）';
+  const nb = nbPredict(title, content);
+  const dist = fusionDistribution(title, content, nb);
   return {
-    title, topic, ml_topic:topic, agree:true, in_exam, in_shenlun, relation_level,
+    title, topic, ml_topic:nb.topic, ml_confidence:nb.conf, agree:(nb.topic===topic), in_exam, in_shenlun, relation_level,
     relation:t.relation, mastery:t.mastery, shenlun_use:t.shenlun_use, ability:t.ability,
-    distribution:distribution(title,content),
+    distribution:dist,
     shenlun_hits:shenlun_hits.slice(0,8).map(h=>({...h,source_name:sourceName(h.source)})),
     changshi_hits:changshi_hits.map(h=>({...h,source_name:sourceName(h.source)})),
     real:findReal(title),
@@ -187,14 +272,15 @@ function render(res){
   const top = res.distribution[0];
   let html = '';
   html += `<div class="topic-hero"><div><div class="t">${esc(res.topic)}</div>
-    <div class="sub">主题规则匹配（对齐真题主题体系）· 置信度为主题词命中得分归一化</div></div>
+    <div class="sub">规则 0.88 + 朴素贝叶斯 0.12 融合 · 贝叶斯交叉验证：${esc(res.ml_topic)}（${res.agree?'一致 ✓':'有分歧，以规则为准'}）</div></div>
     <div class="flags">
       <span class="flag ${res.in_exam?'yes':'no'}">国考/省考：${res.in_exam?'是 ✓':'否'}</span>
       <span class="flag ${res.in_shenlun?'yes':'no'}">申论：${res.in_shenlun?'是 ✓':'否'}</span>
       <span class="flag rel">${esc(res.relation_level)}</span>
     </div></div>`;
 
-  html += `<div class="sec-title">各主题置信度分布 · 主题规则匹配得分</div>`;
+  html += `<div class="sec-title">各主题置信度分布 · 规则 0.88 + 朴素贝叶斯 0.12 融合（页面内实时计算）</div>`;
+  html += `<div class="mlinfo">本模型：字符 n-gram 朴素贝叶斯 · ${ML.vocab} 特征 · ${ML.train} 条训练样本 · 融合权重 规则 ${ML.wRule} / NB ${ML.wNB}</div>`;
   res.distribution.forEach((d,i)=>{
     const c = COLORS[i % COLORS.length];
     const w = Math.max(1.5, d.p*100);
@@ -338,10 +424,12 @@ init();
 base = open(INDEX, encoding="utf-8").read()
 new_script = "<script>\n" + HTML_JS.replace("__DATA__", data_js) + "\n</script>"
 base = re.sub(r"<script>[\s\S]*?</script>", lambda m: new_script, base, count=1)
-base = base.replace(
-    "真实调用已训练的主题分类器（<span id=\"vocab\">45323</span> 特征），每次输入实时计算，不是预设答案。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。",
-    "<b>离线保存版</b>：内置同一套主题规则与真题库，双击即开、不依赖服务、断网可用，可永久保存或发给老师。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。置信度为主题词命中得分归一化（与动态服务版规则主判定一致）。"
-)
+note_idx = open(INDEX, encoding="utf-8").read().find('id="vocab"')
+base = re.sub(r'<div class="note">.*?</div>',
+    '<div class="note"><b>离线保存版（浏览器内真跑模型）</b>：内置已训练的朴素贝叶斯模型（字符 n-gram，' + str(MODEL["vocab_size"]) + ' 特征、' + str(MODEL["train_size"]) + ' 条训练样本）与同一套主题规则、真题库，双击即开、不依赖服务、断网可用。'
+    '每次输入在页面内实时计算：规则（对齐真题，权重 0.88）＋ 朴素贝叶斯（权重 0.12）融合成置信度分布，与动态服务版同一口径。'
+    '判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。</div>',
+    base, count=1, flags=re.S)
 base = base.replace(
     "连接本地服务失败。请通过桌面「动态检测器.bat」打开本界面（不要直接双击 HTML）。",
     "检测出错，请刷新重试。"
