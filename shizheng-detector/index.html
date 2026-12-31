@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时政 ↔ 考题 ↔ 申论 · 动态检测器</title>
+<style>
+  :root{
+    --bg:#080b12; --panel:#0f1420; --panel2:#131a28; --line:#243047;
+    --ink:#e8eef8; --muted:#8b9ab5; --dim:#5a6a86;
+    --cyan:#2dd4bf; --green:#34d399; --amber:#fbbf24; --pink:#f472b6;
+    --purple:#a78bfa; --blue:#38bdf8; --red:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;line-height:1.65;overflow-x:hidden}
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 24px 80px}
+  .top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:24px}
+  .brand{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .brand b{color:var(--cyan)}
+  .brand .arrow{color:var(--dim);font-weight:400;margin:0 6px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 12px;background:rgba(15,20,32,.7)}
+  .badge i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 8px var(--green)}
+  .stage{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:900px){.stage{grid-template-columns:1fr}}
+  .card{background:linear-gradient(160deg,rgba(19,26,40,.9),rgba(11,15,24,.9));border:1px solid var(--line);border-radius:14px;padding:20px 22px;position:relative;overflow:hidden}
+  .card h2{font-size:14px;font-weight:500;color:var(--muted);margin:0 0 14px;letter-spacing:1px}
+  .input-line{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  label{font-size:12px;color:var(--dim);min-width:56px}
+  input,textarea{width:100%;background:#0a0e18;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:10px 13px;font-size:14px;font-family:inherit;outline:none;transition:border-color .2s}
+  input:focus,textarea:focus{border-color:var(--cyan)}
+  textarea{resize:vertical;min-height:62px}
+  .btn{background:var(--cyan);color:#041412;border:none;border-radius:8px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .2s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 0 22px rgba(45,212,191,.45)}
+  .btn.ghost{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;background:rgba(10,14,24,.6);transition:all .15s}
+  .chip:hover{color:var(--cyan);border-color:var(--cyan)}
+  .flow{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 4px;padding:14px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+  .fnode{border:1px solid var(--line);border-radius:9px;padding:8px 16px;font-size:13px;color:var(--muted);background:#0a0e18;white-space:nowrap}
+  .fnode.model{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 16px rgba(45,212,191,.12)}
+  .fnode.active{border-color:var(--amber);color:var(--amber)}
+  .farrow{flex:1;height:2px;background:linear-gradient(90deg,var(--line),var(--cyan),var(--line));position:relative;min-width:26px;max-width:120px;overflow:hidden}
+  .farrow::after{content:"";position:absolute;top:-2px;left:-20px;width:20px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 10px var(--cyan);opacity:0}
+  .flow.run .farrow::after{animation:beam .85s linear infinite}
+  @keyframes beam{0%{left:-20px;opacity:1}100%{left:100%;opacity:0}}
+  .empty{color:var(--dim);font-size:13px;text-align:center;padding:46px 12px}
+  .topic-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px solid var(--cyan);border-radius:10px;padding:13px 16px;background:rgba(45,212,191,.06);margin-bottom:16px;animation:fadein .4s}
+  .topic-hero .t{font-size:20px;font-weight:700;color:var(--cyan)}
+  .topic-hero .sub{font-size:12px;color:var(--muted)}
+  .flags{display:flex;gap:8px;flex-wrap:wrap}
+  .flag{font-size:12px;font-weight:700;padding:4px 11px;border-radius:6px}
+  .flag.yes{background:rgba(52,211,153,.14);color:var(--green);border:1px solid rgba(52,211,153,.4)}
+  .flag.no{background:rgba(148,163,184,.1);color:var(--muted);border:1px solid var(--line)}
+  .flag.rel{background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.35)}
+  .sec-title{font-size:12px;color:var(--dim);letter-spacing:1px;margin:18px 0 10px;text-transform:uppercase}
+  .dist-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+  .dist-row .name{width:170px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  .dist-row .bar{flex:1;height:16px;background:#0a0e18;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+  .dist-row .fill{height:100%;width:0;border-radius:3px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .dist-row .pct{width:46px;text-align:right;font-family:Consolas,monospace;font-size:12px;color:var(--ink)}
+  .dist-row.top .name{color:var(--ink);font-weight:700}
+  .hit{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:10px 13px;margin:8px 0;background:rgba(10,14,24,.5);font-size:13px;animation:fadein .4s}
+  .hit.cs{border-left-color:var(--blue)}
+  .hit .h{font-weight:700;color:var(--ink)}
+  .hit .m{color:var(--muted);font-size:12px;margin-top:3px}
+  .hit .kw{color:var(--amber);font-size:12px}
+  .readout{border:1px solid var(--line);border-radius:9px;padding:11px 14px;margin:8px 0;background:rgba(10,14,24,.45);font-size:13px;animation:fadein .45s}
+  .readout .k{color:var(--cyan);font-weight:700;margin-right:6px}
+  .src-link{display:inline-block;margin-top:10px;font-size:12px;color:var(--blue);text-decoration:none;border-bottom:1px dashed var(--blue)}
+  .src-link:hover{color:var(--cyan)}
+  .bubbles{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .bub{border:1px solid var(--line);border-radius:50%;width:96px;height:96px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;padding:8px;color:var(--muted);background:rgba(10,14,24,.5);transition:all .2s}
+  .bub.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(45,212,191,.25)}
+  .hist{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .hist span{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer}
+  .hist span:hover{color:var(--cyan);border-color:var(--cyan)}
+  .note{font-size:12px;color:var(--dim);margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .warn{color:var(--red);font-size:13px}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="app">
+  <div class="top">
+    <div class="brand"><b>时政</b> <span class="arrow">↔</span> 国考/省考 <span class="arrow">↔</span> 申论　<span style="font-size:13px;color:var(--muted);font-weight:400">动态检测器</span></div>
+    <div class="badges">
+      <span class="badge"><i></i>分类器已就绪</span>
+      <span class="badge" id="bStat">993 条真实时政 · 32 条公开真题</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card">
+      <h2>① 输入一条时政</h2>
+      <div class="input-line"><label>标　题</label><input id="title" placeholder="粘贴或输入时政标题，如：发展新质生产力 推动高质量发展"></div>
+      <div class="input-line" style="align-items:flex-start"><label>正文/要点</label><textarea id="content" placeholder="可选，补一两句更准；留空也能测"></textarea></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+        <button class="btn" id="go">开始检测 →</button>
+        <button class="btn ghost" id="rand">抽一条真实时政</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="flow" id="flow">
+        <div class="fnode" id="fnIn">输入时政</div><div class="farrow"></div>
+        <div class="fnode model" id="fnModel">分类器模型</div><div class="farrow"></div>
+        <div class="fnode" id="fnOut">置信度 + 真题</div>
+      </div>
+      <div class="note">真实调用已训练的主题分类器（<span id="vocab">45323</span> 特征），每次输入实时计算，不是预设答案。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。</div>
+    </div>
+
+    <div class="card">
+      <h2>② 检测结果 · 实时解读</h2>
+      <div id="result"><div class="empty">在左侧输入时政标题，点「开始检测」<br>或先「抽一条真实时政」试试 ↖</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h2>③ 10 类考公高频主题 ↔ 语义区域（点主题可快速试测）</h2>
+    <div class="bubbles" id="bubbles"></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h2>④ 本次检测历史（点一条回看）</h2>
+    <div class="hist" id="hist"><span style="border:none;color:var(--dim)">还没有检测记录</span></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ['#2dd4bf','#34d399','#fbbf24','#f472b6','#a78bfa','#38bdf8','#fb7185','#4ade80','#facc15','#60a5fa'];
+const history = [];
+
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+async function api(path){
+  const r = await fetch(path);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+function render(res){
+  const top = res.distribution[0];
+  let html = '';
+  html += `<div class="topic-hero"><div><div class="t">${esc(res.topic)}</div>
+    <div class="sub">贝叶斯交叉验证：${esc(res.ml_topic)}（${res.agree?'一致 ✓':'有分歧，以对齐真题的规则为准'}）</div></div>
+    <div class="flags">
+      <span class="flag ${res.in_exam?'yes':'no'}">国考/省考：${res.in_exam?'是 ✓':'否'}</span>
+      <span class="flag ${res.in_shenlun?'yes':'no'}">申论：${res.in_shenlun?'是 ✓':'否'}</span>
+      <span class="flag rel">${esc(res.relation_level)}</span>
+    </div></div>`;
+
+  html += `<div class="sec-title">各主题置信度分布 · 规则对齐真题为主 + 贝叶斯交叉验证</div>`;
+  res.distribution.forEach((d,i)=>{
+    const c = COLORS[i % COLORS.length];
+    const w = Math.max(1.5, d.p*100);
+    html += `<div class="dist-row ${i===0?'top':''}"><div class="name">${esc(d.topic)}</div>
+      <div class="bar"><div class="fill" data-w="${w.toFixed(1)}" style="background:${c}"></div></div>
+      <div class="pct">${d.p.toFixed(2)}</div></div>`;
+  });
+
+  if(res.changshi_hits && res.changshi_hits.length){
+    html += `<div class="sec-title">行测常识 / 政治理论命中</div>`;
+    res.changshi_hits.forEach(h=>{
+      html += `<div class="hit cs"><div class="h">${esc(h.topic)}</div>
+        <div class="m">${esc(h.years)} · ${esc(h.note)}｜来源 ${esc(h.source)} ${esc(h.source_name)}</div></div>`;
+    });
+  }
+  if(res.shenlun_hits && res.shenlun_hits.length){
+    html += `<div class="sec-title">申论真题命中（主题级）</div>`;
+    res.shenlun_hits.forEach(h=>{
+      html += `<div class="hit"><div class="h">${esc(h.year)} ${esc(h.exam)}·${esc(h.paper)}：《${esc(h.theme)}》</div>
+        <div class="m">命中词：<span class="kw">${esc((h.matched||[]).join('、'))}</span>｜立意：${esc(h.stance)}｜来源 ${esc(h.source)}</div></div>`;
+    });
+  }
+  if(!res.in_exam){
+    html += `<div class="sec-title">真题对照</div><div class="readout"><span class="k">说明</span>该主题暂无已核实的公开真题直接命中，可作时政储备与背景了解。</div>`;
+  }
+
+  html += `<div class="sec-title">检测器解读 · 怎么掌握、怎么写进申论</div>`;
+  html += `<div class="readout"><span class="k">① 关系</span>${esc(res.relation)}</div>`;
+  html += `<div class="readout"><span class="k">② 掌握</span>${esc(res.mastery)}</div>`;
+  html += `<div class="readout"><span class="k">③ 申论用法</span>${esc(res.shenlun_use)}</div>`;
+  html += `<div class="readout"><span class="k">④ 培养能力</span>${esc(res.ability)}</div>`;
+  if(res.real && res.real.url){
+    html += `<a class="src-link" href="${esc(res.real.url)}" target="_blank">⑤ 原文出处：${esc(res.real.source)} · ${esc(res.real.publish_date)} ↗</a>`;
+  }
+  $('result').innerHTML = html;
+  requestAnimationFrame(()=>setTimeout(()=>{
+    document.querySelectorAll('.fill').forEach(el=>{el.style.width = el.dataset.w+'%'});
+  },40));
+  // 高亮气泡
+  document.querySelectorAll('.bub').forEach(b=>b.classList.toggle('on', b.dataset.topic===res.topic));
+}
+
+async function run(title, content){
+  title = (title ?? $('title').value).trim();
+  content = (content ?? $('content').value).trim();
+  if(!title){$('title').focus();return}
+  $('title').value = title; $('content').value = content;
+  $('go').disabled = true; $('flow').classList.add('run');
+  $('fnIn').classList.add('active');
+  try{
+    const res = await api('/api/analyze?title='+encodeURIComponent(title)+'&content='+encodeURIComponent(content));
+    if(res.error){$('result').innerHTML='<div class="empty warn">'+esc(res.error)+'</div>';return}
+    $('fnIn').classList.remove('active'); $('fnOut').classList.add('active');
+    render(res);
+    history.unshift(title);
+    renderHist();
+  }catch(e){
+    $('result').innerHTML='<div class="empty warn">连接本地服务失败。请通过桌面「动态检测器.bat」打开本界面（不要直接双击 HTML）。</div>';
+  }finally{
+    $('go').disabled=false; $('flow').classList.remove('run');
+    $('fnIn').classList.remove('active'); $('fnOut').classList.remove('active');
+  }
+}
+
+function renderHist(){
+  const seen = [...new Set(history)].slice(0,12);
+  $('hist').innerHTML = seen.map(t=>`<span data-t="${esc(t)}">${esc(t.slice(0,32))}</span>`).join('');
+  $('hist').querySelectorAll('span').forEach(s=>s.onclick=()=>run(s.dataset.t,''));
+}
+
+function init(){
+  // 星空（拿不到 canvas 环境时自动跳过，不影响主流程）
+  const cv=$('stars'),ctx=cv.getContext && cv.getContext('2d');
+  if(ctx){
+    let stars=[];
+    function resize(){cv.width=innerWidth;cv.height=innerHeight;stars=Array.from({length:140},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.4+.3,a:Math.random(),s:Math.random()*.02+.005}))}
+    resize(); addEventListener('resize',resize);
+    (function loop(){ctx.clearRect(0,0,cv.width,cv.height);
+      stars.forEach(st=>{st.a+=st.s;if(st.a>1||st.a<0)st.s=-st.s;
+        ctx.fillStyle=`rgba(220,235,255,${Math.max(.1,st.a)})`;ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,7);ctx.fill()});
+      requestAnimationFrame(loop)})();
+  }
+
+  $('go').onclick=()=>run();
+  $('title').onkeydown=e=>{if(e.key==='Enter')run()};
+  $('rand').onclick=async()=>{const s=await api('/api/samples');const x=s[Math.floor(Math.random()*s.length)];run(x.title,x.content)};
+
+  api('/api/stats').then(st=>{
+    $('bStat').textContent=`${st.real_count} 条真实时政 · ${st.shenlun_themes} 条公开真题`;
+    $('vocab').textContent=st.model_vocab;
+  }).catch(()=>{});
+
+  api('/api/samples').then(s=>{
+    $('chips').innerHTML = s.slice(0,5).map(x=>`<span class="chip" data-t="${esc(x.title)}">${esc(x.title.slice(0,20))}…</span>`).join('');
+    $('chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>run(c.dataset.t,''));
+  }).catch(()=>{});
+
+  const topicSample = {
+    '生态文明与绿色发展':'以美丽中国建设全面推进人与自然和谐共生的现代化',
+    '新质生产力与高质量发展':'发展新质生产力 推动高质量发展',
+    '乡村振兴与城乡融合':'推进乡村全面振兴 建设宜居宜业和美乡村',
+    '法治政府与行政执法':'完善法治政府建设 推进严格规范公正文明执法',
+    '党的创新理论与重要会议':'深入学习贯彻党的创新理论 凝聚奋进力量',
+    '文化自信与文化建设':'推进文化自信自强 建设社会主义文化强国',
+    '民生保障与社会治理':'健全社会保障体系 提升基层治理效能',
+    '改革开放与高水平开放':'扩大高水平对外开放 稳步扩大制度型开放',
+    '教育科技人才与自立自强':'加快实现高水平科技自立自强 建设教育强国',
+    '国家安全与发展安全':'统筹发展和安全 筑牢国家安全屏障',
+  };
+  api('/api/stats').then(st=>{
+    $('bubbles').innerHTML = st.topics.map((t,i)=>`<div class="bub" data-topic="${esc(t)}" data-s="${esc(topicSample[t]||t)}" style="border-color:${COLORS[i%COLORS.length]}55">${esc(t)}</div>`).join('');
+    $('bubbles').querySelectorAll('.bub').forEach(b=>b.onclick=()=>{run(b.dataset.s,'')});
+  }).catch(()=>{});
+}
+init();
+</script>
+</body>
+</html>

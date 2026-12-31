@@ -1,0 +1,370 @@
+# -*- coding: utf-8 -*-
+"""
+生成「单文件离线保存版」HTML
+===========================
+把 index.html 的深色星空界面 + topic_taxonomy 主题规则 + exam_topics 真题库
++ 993 条真实时政样本，全部内嵌进一个独立 HTML：
+双击即开、不依赖本地服务、不依赖 Python、可永久保存/发给老师/拷U盘。
+置信度为「主题规则匹配得分」归一化（与动态服务版规则主判定一致）。
+"""
+import csv
+import json
+import os
+import re
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+INDEX = os.path.join(BASE, "index.html")
+EXAM_PATH = os.path.join(BASE, "exam_topics.json")
+EFF = os.path.join(BASE, "data", "effective_shizheng.csv")
+OUT = os.path.join(BASE, "时政检测器·离线保存版.html")
+
+import topic_taxonomy as TT
+
+exam = json.load(open(EXAM_PATH, encoding="utf-8"))
+topics = TT.TOPICS
+rows = list(csv.DictReader(open(EFF, encoding="utf-8-sig")))
+real = [
+    {
+        "title": r["title"],
+        "content": r.get("content", "")[:600],
+        "source": r.get("source", ""),
+        "publish_date": r.get("publish_date", "")[:10],
+        "url": r.get("url", ""),
+        "stable_id": r.get("stable_id", ""),
+    }
+    for r in rows
+]
+
+FORECAST_PATH = os.path.join(BASE, "results", "forecast.json")
+forecast = json.load(open(FORECAST_PATH, encoding="utf-8")) if os.path.exists(FORECAST_PATH) else None
+
+DATA = {
+    "topics": topics,
+    "exam": exam,
+    "real": real,
+    "forecast": forecast,
+}
+data_js = json.dumps(DATA, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+EXTRA_CSS = """
+  .fcard{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin:9px 0;background:rgba(10,14,24,.55)}
+  .fcard.top{border-color:var(--cyan);background:rgba(45,212,191,.05)}
+  .fhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .frank{font-size:12px;color:var(--dim);font-family:Consolas,monospace}
+  .fname{font-size:15px;font-weight:700;color:var(--ink)}
+  .fscore{font-size:13px;font-family:Consolas,monospace;color:var(--cyan)}
+  .fmeta{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0}
+  .lv{font-size:11px;padding:3px 9px;border-radius:5px;font-weight:700}
+  .lv.hot{background:rgba(251,113,133,.16);color:var(--red);border:1px solid rgba(251,113,133,.4)}
+  .lv.key{background:rgba(251,191,36,.14);color:var(--amber);border:1px solid rgba(251,191,36,.4)}
+  .lv.stable{background:rgba(56,189,248,.12);color:var(--blue);border:1px solid rgba(56,189,248,.35)}
+  .lv.reserve{background:rgba(148,163,184,.1);color:var(--muted);border:1px solid var(--line)}
+  .tr{font-size:11px;padding:3px 9px;border-radius:5px;border:1px solid var(--line);color:var(--muted)}
+  .tr.up{color:var(--green);border-color:rgba(52,211,153,.4)}
+  .tr.down{color:var(--red);border-color:rgba(251,113,133,.4)}
+  .fbasis{font-size:12px;color:var(--muted);margin:5px 0;line-height:1.7}
+  .fexams{font-size:12px;color:var(--amber);margin:4px 0}
+  .fuse{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:7px;margin-top:7px}
+  .fuse b{color:var(--cyan)}
+  .hero-box{border:1px solid var(--amber);border-radius:12px;padding:14px 18px;background:rgba(251,191,36,.06);margin-bottom:14px}
+  .hero-box .t{font-size:15px;font-weight:700;color:var(--amber)}
+  .hero-box .top3{font-size:14px;color:var(--ink);margin:6px 0}
+  .hero-box .top3 b{color:var(--cyan)}
+  .disc{font-size:12px;color:var(--dim);border-top:1px solid var(--line);padding-top:10px;margin-top:14px;line-height:1.8}
+"""
+
+HTML_JS = r"""
+const $ = id => document.getElementById(id);
+const COLORS = ['#2dd4bf','#34d399','#fbbf24','#f472b6','#a78bfa','#38bdf8','#fb7185','#4ade80','#facc15','#60a5fa'];
+const history = [];
+const D = __DATA__;
+const TOPICS = D.topics;
+const EXAM = D.exam;
+const REAL = D.real;
+const REAL_BY_TITLE = {};
+REAL.forEach(r => { REAL_BY_TITLE[r.title] = r; });
+const KEYWORDS = {};
+TOPICS.forEach(t => { KEYWORDS[t.name] = t.keywords || []; });
+
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function topicByName(name){ for(const t of TOPICS){ if(t.name===name) return t; } return null; }
+function sourceName(sid){ for(const s of EXAM.sources){ if(s.id===sid) return s.name; } return sid; }
+
+function shared(core, other){
+  const out=[];
+  for(const k of core){
+    if(other.includes(k)) out.push(k);
+    else if(other.some(o=>o.length>=2 && k.length>=2 && (o.includes(k)||k.includes(o)))) out.push(k);
+  }
+  return [...new Set(out)];
+}
+
+function ruleLabel(title, content){
+  const text = (title||'') + ' ' + (content||'').slice(0,1500);
+  let best='', bestScore=0;
+  for(const t of TOPICS){
+    const kws = t.keywords || [];
+    if(!kws.length) continue;
+    let s=0;
+    for(const k of kws){ if(text.includes(k)) s += (title||'').includes(k) ? 3 : 1; }
+    if(s>bestScore){ bestScore=s; best=t.name; }
+  }
+  return bestScore===0 ? '综合时政与其他' : best;
+}
+
+function matchExam(topicName){
+  const t = topicByName(topicName);
+  const core = t ? (t.keywords||[]) : [];
+  if(!core.length) return [[],[]];
+  const shenlun=[], changshi=[];
+  for(const th of EXAM.shenlun_themes){
+    const sh = shared(core, th.keywords||[]);
+    if(sh.length>=2) shenlun.push({year:th.year,exam:th.exam,paper:th.paper,theme:th.theme,
+      field:th.field,stance:th.stance,source:th.source,matched:sh});
+  }
+  for(const cp of EXAM.changshi_points){
+    const sh = shared(core, cp.keywords||[]);
+    if(sh.length>=2) changshi.push({topic:cp.topic,years:cp.years,note:cp.note,source:cp.source,matched:sh});
+  }
+  return [shenlun, changshi];
+}
+
+function distribution(title, content){
+  const text = (title||'') + ' ' + (content||'');
+  let rmax=0; const rule={};
+  for(const t of TOPICS){
+    const kws=t.keywords||[];
+    let s=0;
+    if(kws.length){ for(const k of kws){ if(text.includes(k)) s += (title||'').includes(k)?3:1; } }
+    rule[t.name]=s; if(s>rmax) rmax=s;
+  }
+  const denom = Math.max(1, rmax/5);
+  let maxZ=-1e9; const z={};
+  for(const t of TOPICS){ const v=(rule[t.name]-rmax)/denom; z[t.name]=v; if(v>maxZ) maxZ=v; }
+  const exps = TOPICS.map(t=>({topic:t.name, e:Math.exp(z[t.name]-maxZ)}));
+  const tot = exps.reduce((a,b)=>a+b.e,0) || 1;
+  return exps.map(x=>({topic:x.topic, p:Math.round(x.e/tot*10000)/10000}))
+             .sort((a,b)=>b.p-a.p);
+}
+
+function findReal(title){
+  if(REAL_BY_TITLE[title]) return REAL_BY_TITLE[title];
+  for(const r of REAL){ if(r.title.length>=10 && (r.title.includes(title)||title.includes(r.title))) return r; }
+  return null;
+}
+
+function analyze(title, content){
+  title=(title||'').trim(); content=(content||'').trim();
+  if(!title) return {error:'请输入时政标题'};
+  const topic = ruleLabel(title, content);
+  const t = topicByName(topic);
+  let [shenlun_hits, changshi_hits] = matchExam(topic);
+  const seen = {}; const uniq=[];
+  for(const h of shenlun_hits){
+    const key=[h.year,h.exam,h.paper,h.theme].join('|');
+    if(!seen[key]){ seen[key]=1; uniq.push(h); }
+  }
+  shenlun_hits = uniq.sort((a,b)=>b.year-a.year || a.exam.localeCompare(b.exam));
+  const in_exam = !!(shenlun_hits.length || changshi_hits.length);
+  const in_shenlun = shenlun_hits.length>0;
+  let relation_level;
+  if(in_shenlun && changshi_hits.length) relation_level='双命中（申论 + 常识）';
+  else if(in_shenlun) relation_level='申论主题命中';
+  else if(changshi_hits.length) relation_level='常识考点命中';
+  else relation_level='暂未直接命中（可作储备素材）';
+  return {
+    title, topic, ml_topic:topic, agree:true, in_exam, in_shenlun, relation_level,
+    relation:t.relation, mastery:t.mastery, shenlun_use:t.shenlun_use, ability:t.ability,
+    distribution:distribution(title,content),
+    shenlun_hits:shenlun_hits.slice(0,8).map(h=>({...h,source_name:sourceName(h.source)})),
+    changshi_hits:changshi_hits.map(h=>({...h,source_name:sourceName(h.source)})),
+    real:findReal(title),
+  };
+}
+
+function render(res){
+  const top = res.distribution[0];
+  let html = '';
+  html += `<div class="topic-hero"><div><div class="t">${esc(res.topic)}</div>
+    <div class="sub">主题规则匹配（对齐真题主题体系）· 置信度为主题词命中得分归一化</div></div>
+    <div class="flags">
+      <span class="flag ${res.in_exam?'yes':'no'}">国考/省考：${res.in_exam?'是 ✓':'否'}</span>
+      <span class="flag ${res.in_shenlun?'yes':'no'}">申论：${res.in_shenlun?'是 ✓':'否'}</span>
+      <span class="flag rel">${esc(res.relation_level)}</span>
+    </div></div>`;
+
+  html += `<div class="sec-title">各主题置信度分布 · 主题规则匹配得分</div>`;
+  res.distribution.forEach((d,i)=>{
+    const c = COLORS[i % COLORS.length];
+    const w = Math.max(1.5, d.p*100);
+    html += `<div class="dist-row ${i===0?'top':''}"><div class="name">${esc(d.topic)}</div>
+      <div class="bar"><div class="fill" data-w="${w.toFixed(1)}" style="background:${c}"></div></div>
+      <div class="pct">${d.p.toFixed(2)}</div></div>`;
+  });
+
+  if(res.changshi_hits && res.changshi_hits.length){
+    html += `<div class="sec-title">行测常识 / 政治理论命中</div>`;
+    res.changshi_hits.forEach(h=>{
+      html += `<div class="hit cs"><div class="h">${esc(h.topic)}</div>
+        <div class="m">${esc(h.years)} · ${esc(h.note)}｜来源 ${esc(h.source)} ${esc(h.source_name)}</div></div>`;
+    });
+  }
+  if(res.shenlun_hits && res.shenlun_hits.length){
+    html += `<div class="sec-title">申论真题命中（主题级）</div>`;
+    res.shenlun_hits.forEach(h=>{
+      html += `<div class="hit"><div class="h">${esc(h.year)} ${esc(h.exam)}·${esc(h.paper)}：《${esc(h.theme)}》</div>
+        <div class="m">命中词：<span class="kw">${esc((h.matched||[]).join('、'))}</span>｜立意：${esc(h.stance)}｜来源 ${esc(h.source)}</div></div>`;
+    });
+  }
+  if(!res.in_exam){
+    html += `<div class="sec-title">真题对照</div><div class="readout"><span class="k">说明</span>该主题暂无已核实的公开真题直接命中，可作时政储备与背景了解。</div>`;
+  }
+
+  html += `<div class="sec-title">检测器解读 · 怎么掌握、怎么写进申论</div>`;
+  html += `<div class="readout"><span class="k">① 关系</span>${esc(res.relation)}</div>`;
+  html += `<div class="readout"><span class="k">② 掌握</span>${esc(res.mastery)}</div>`;
+  html += `<div class="readout"><span class="k">③ 申论用法</span>${esc(res.shenlun_use)}</div>`;
+  html += `<div class="readout"><span class="k">④ 培养能力</span>${esc(res.ability)}</div>`;
+  if(res.real && res.real.url){
+    html += `<a class="src-link" href="${esc(res.real.url)}" target="_blank">⑤ 原文出处：${esc(res.real.source)} · ${esc(res.real.publish_date)} ↗</a>`;
+  }
+  $('result').innerHTML = html;
+  requestAnimationFrame(()=>setTimeout(()=>{
+    document.querySelectorAll('.fill').forEach(el=>{el.style.width = el.dataset.w+'%'});
+  },40));
+  document.querySelectorAll('.bub').forEach(b=>b.classList.toggle('on', b.dataset.topic===res.topic));
+}
+
+function run(title, content){
+  title = (title ?? $('title').value).trim();
+  content = (content ?? $('content').value).trim();
+  if(!title){$('title').focus();return}
+  $('title').value = title; $('content').value = content;
+  $('flow').classList.add('run');
+  $('fnIn').classList.add('active');
+  try{
+    const res = analyze(title, content);
+    if(res.error){$('result').innerHTML='<div class="empty warn">'+esc(res.error)+'</div>';return}
+    $('fnIn').classList.remove('active'); $('fnOut').classList.add('active');
+    render(res);
+    history.unshift(title);
+    renderHist();
+  }finally{
+    $('flow').classList.remove('run');
+    $('fnIn').classList.remove('active'); $('fnOut').classList.remove('active');
+  }
+}
+
+function renderHist(){
+  const seen = [...new Set(history)].slice(0,12);
+  $('hist').innerHTML = seen.map(t=>`<span data-t="${esc(t)}">${esc(t.slice(0,32))}</span>`).join('');
+  $('hist').querySelectorAll('span').forEach(s=>s.onclick=()=>run(s.dataset.t,''));
+}
+
+function renderForecast(){
+  const F = D.forecast;
+  if(!F || !$('flist')) return;
+  const LV={'高热必背':'hot','重点跟进':'key','稳定常考':'stable','关注储备':'reserve'};
+  const TR={'上升':'up','回落':'down','持平':''};
+  const AR={'上升':'↑ 上升','回落':'↓ 回落','持平':'→ 持平'};
+  const t=F.top3;
+  $('ftop3').innerHTML=`① <b>${esc(t[0])}</b>　② <b>${esc(t[1])}</b>　③ <b>${esc(t[2])}</b>`;
+  $('fmeta').textContent=`更新于 ${esc(F.generated_at.slice(0,10))} · 真题跨度 ${esc(F.exam_year_span)} · 热度分满值 100，仅用于排序`;
+  let h='';
+  F.items.forEach(it=>{
+    h+=`<div class="fcard ${it.rank<=3?'top':''}">
+      <div class="fhead"><div><span class="frank">#${it.rank}</span>　<span class="fname">${esc(it.name)}</span></div>
+        <span class="fscore">热度 ${it.score}</span></div>
+      <div class="fmeta">
+        <span class="lv ${LV[it.level]||'reserve'}">${esc(it.level)}</span>
+        <span class="tr ${TR[it.trend]||''}">${AR[it.trend]||''}</span>
+        <span class="tr">申论 ${it.shenlun_count} 次</span>
+        <span class="tr">近3年 ${it.recent_count} 次</span>
+        <span class="tr">时政 ${it.news_total} 条</span>
+      </div>
+      <div class="fbasis">依据：${esc(it.basis.join('；'))}</div>
+      ${it.top_exams.length?`<div class="fexams">代表真题：${esc(it.top_exams.join('、'))}</div>`:''}
+      <div class="fuse"><b>怎么掌握：</b>${esc(it.mastery)}<br><b>申论用法：</b>${esc(it.shenlun_use)}<br><b>培养能力：</b>${esc(it.ability)}</div>
+    </div>`;
+  });
+  $('flist').innerHTML=h;
+  $('fdisc').textContent=F.disclaimer;
+}
+
+function init(){
+  const cv=$('stars'),ctx=cv.getContext && cv.getContext('2d');
+  if(ctx){
+    let stars=[];
+    function resize(){cv.width=innerWidth;cv.height=innerHeight;stars=Array.from({length:140},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.4+.3,a:Math.random(),s:Math.random()*.02+.005}))}
+    resize(); addEventListener('resize',resize);
+    (function loop(){ctx.clearRect(0,0,cv.width,cv.height);
+      stars.forEach(st=>{st.a+=st.s;if(st.a>1||st.a<0)st.s=-st.s;
+        ctx.fillStyle=`rgba(220,235,255,${Math.max(.1,st.a)})`;ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,7);ctx.fill()});
+      requestAnimationFrame(loop)})();
+  }
+
+  $('go').onclick=()=>run();
+  $('title').onkeydown=e=>{if(e.key==='Enter')run()};
+  $('rand').onclick=()=>{const x=REAL[Math.floor(Math.random()*REAL.length)];run(x.title,x.content)};
+
+  $('bStat').textContent=`${REAL.length} 条真实时政 · ${EXAM.shenlun_themes.length} 条公开真题`;
+
+  const picks = REAL.filter(r=>/建设|发展|改革/.test(r.title)).slice(0,5);
+  $('chips').innerHTML = picks.map(x=>`<span class="chip" data-t="${esc(x.title)}">${esc(x.title.slice(0,20))}…</span>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>run(c.dataset.t,''));
+
+  const topicSample = {
+    '生态文明与绿色发展':'以美丽中国建设全面推进人与自然和谐共生的现代化',
+    '新质生产力与高质量发展':'发展新质生产力 推动高质量发展',
+    '乡村振兴与城乡融合':'推进乡村全面振兴 建设宜居宜业和美乡村',
+    '法治政府与行政执法':'完善法治政府建设 推进严格规范公正文明执法',
+    '党的创新理论与重要会议':'深入学习贯彻党的创新理论 凝聚奋进力量',
+    '文化自信与守正创新':'推进文化自信自强 建设社会主义文化强国',
+    '民生保障与社会治理':'健全社会保障体系 提升基层治理效能',
+    '五年规划与重大战略':'落实好五年规划 开创高质量发展新局面',
+    '人才强国与青年担当':'加快建设人才强国 激励青年挺膺担当',
+    '改革创新与系统观念':'以章法促进长远发展 坚持系统观念',
+    '综合时政与其他':'',
+  };
+  const tnames = TOPICS.slice(0,10).map(t=>t.name);
+  $('bubbles').innerHTML = tnames.map((t,i)=>`<div class="bub" data-topic="${esc(t)}" data-s="${esc(topicSample[t]||t)}" style="border-color:${COLORS[i%COLORS.length]}55">${esc(t)}</div>`).join('');
+  $('bubbles').querySelectorAll('.bub').forEach(b=>b.onclick=()=>{run(b.dataset.s,'')});
+  renderForecast();
+}
+init();
+"""
+
+base = open(INDEX, encoding="utf-8").read()
+new_script = "<script>\n" + HTML_JS.replace("__DATA__", data_js) + "\n</script>"
+base = re.sub(r"<script>[\s\S]*?</script>", lambda m: new_script, base, count=1)
+base = base.replace(
+    "真实调用已训练的主题分类器（<span id=\"vocab\">45323</span> 特征），每次输入实时计算，不是预设答案。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。",
+    "<b>离线保存版</b>：内置同一套主题规则与真题库，双击即开、不依赖服务、断网可用，可永久保存或发给老师。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。置信度为主题词命中得分归一化（与动态服务版规则主判定一致）。"
+)
+base = base.replace(
+    "连接本地服务失败。请通过桌面「动态检测器.bat」打开本界面（不要直接双击 HTML）。",
+    "检测出错，请刷新重试。"
+)
+base = base.replace("动态检测器</span>", "离线保存版</span>")
+
+# 注入预测区块样式
+base = base.replace("</style>", EXTRA_CSS + "\n</style>", 1)
+
+# 注入预测区块（放在检测历史卡片之后）
+forecast_block = """
+  <div class="card" style="margin-top:20px" id="fcard">
+    <h2>⑤ 未来考题方向预测 · 备考优先级（非押题，每年自动更新）</h2>
+    <div class="hero-box">
+      <div class="t">★ 依据真题频次 + 近 3 年趋势 + 政策密度，最值得投入的前 3 个方向</div>
+      <div class="top3" id="ftop3"></div>
+      <div style="font-size:12px;color:var(--muted)" id="fmeta"></div>
+    </div>
+    <div id="flist"></div>
+    <div class="disc" id="fdisc"></div>
+  </div>
+"""
+base = base.replace("    <div class=\"hist\" id=\"hist\"><span style=\"border:none;color:var(--dim)\">还没有检测记录</span></div>\n  </div>\n</div>",
+                    "    <div class=\"hist\" id=\"hist\"><span style=\"border:none;color:var(--dim)\">还没有检测记录</span></div>\n  </div>\n" + forecast_block + "\n</div>", 1)
+open(OUT, "w", encoding="utf-8").write(base)
+print("生成:", OUT, "| 字节:", os.path.getsize(OUT), "| 真实时政:", len(real), "| 真题:", len(exam["shenlun_themes"]))
