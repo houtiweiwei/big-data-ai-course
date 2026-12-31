@@ -168,7 +168,11 @@ def main():
     check("预测每项附真题年份与依据", all(it["basis"] and it["name"] for it in fc["items"]))
     offline = open(os.path.join(BASE, "时政检测器·离线保存版.html"), encoding="utf-8").read()
     check("离线版内嵌检测与未来方向预测", "renderForecast" in offline and "flist" in offline)
-    check("离线版不依赖本地服务", "/api/analyze" not in offline and "http://127.0.0.1" not in offline)
+    check("离线版不依赖本地服务（连不上自动回退页面内嵌模型）",
+          "/api/analyze" not in offline
+          and "http://127.0.0.1" in offline
+          and "pyAnalyze" in offline and "function analyze" in offline
+          and "页面内嵌模型" in offline and "pyProbe" in offline)
     au = open(os.path.join(BASE, "annual_update.py"), encoding="utf-8").read()
     check("年度更新含真题补录且不编造真题", "merge_exam_additions" in au and "不自动编造" in au)
 

@@ -83,6 +83,12 @@
   @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
   .mlinfo{font-size:11px;color:var(--dim);margin:-2px 0 8px 0}
+  .mlinfo.srcpy{color:#34d399;font-weight:700}
+  .mlinfo.fallback{color:var(--amber);font-weight:700}
+  .srcrow{font-size:12px;color:var(--muted);margin:8px 0 2px 0}
+  .srcrow b{color:var(--cyan)}
+  .srcrow-btn{font-size:12px;margin:0}
+  .goPY{font-size:12px;color:var(--cyan);border:1px solid var(--cyan);border-radius:6px;padding:2px 9px;cursor:pointer;background:transparent;margin-left:6px;font-family:inherit}
   .fcard{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin:9px 0;background:rgba(10,14,24,.55)}
   .fcard.top{border-color:var(--cyan);background:rgba(45,212,191,.05)}
   .fhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
@@ -136,11 +142,12 @@
         <div class="fnode model" id="fnModel">分类器模型</div><div class="farrow"></div>
         <div class="fnode" id="fnOut">置信度 + 真题</div>
       </div>
-      <div class="note"><b>离线保存版（浏览器内真跑模型）</b>：内置已训练的朴素贝叶斯模型（字符 n-gram，45837 特征、808 条训练样本）与同一套主题规则、真题库，双击即开、不依赖服务、断网可用。每次输入在页面内实时计算：规则（对齐真题，权重 0.88）＋ 朴素贝叶斯（权重 0.12）融合成置信度分布，与动态服务版同一口径。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。</div>
+      <div class="note"><b>离线保存版 = 时政探测器 + 动态检测器结合</b>：每次点「开始检测」会先调用 <b>动态检测器（Python 本地服务 web_app.py）</b>——由 Python 的 detector.py + topic_classifier.py 用已训练的朴素贝叶斯模型（字符 n-gram，45837 特征、808 条训练样本）现场算，结果经 HTTP 返回本页显示；连不上 Python（没开服务 / 断网）时自动回退到<b>页面内嵌的同款模型</b>（同一套 0.88/0.12 融合口径，结果一致），双击即开也能用。判「进了」=<b>主题级命中</b>（≥2 个共同核心词），附命中词与来源可核对。（结果区会标明本次是 Python 实时算的、还是内嵌模型算的）</div>
     </div>
 
     <div class="card">
       <h2>② 检测结果 · 实时解读</h2>
+      <div class="srcrow" id="pyState">⏳ 正在探测 <b>动态检测器（Python 本地服务）</b>…</div>
       <div id="result"><div class="empty">在左侧输入时政标题，点「开始检测」<br>或先「抽一条真实时政」试试 ↖</div></div>
     </div>
   </div>
@@ -309,6 +316,70 @@ function findReal(title){
   return null;
 }
 
+
+/* ===== 与动态检测器（Python 本地服务 web_app.py）结合 ===== */
+/* Python 服务默认端口 8765；若被占用，web_app.py 会顺延到 8766..8784，所以逐个探 */
+const PY_PORTS = Array.from({length: 20}, (_, i) => 8765 + i);
+let PY_PORT = null;              // 已连上的 Python 服务端口
+let PY_STATE = 'unknown';        // unknown | probing | connected | offline
+const PY_QUERY = new URLSearchParams((typeof location !== 'undefined' && location.search) || '');
+if (PY_QUERY.get('pyport')) PY_PORTS.unshift(parseInt(PY_QUERY.get('pyport'), 10));
+
+function pyUrl(path, port){
+  return 'http://127.0.0.1:' + (port || PY_PORT || 8765) + path;
+}
+async function pyFetch(path, ms){
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), ms || 2500) : null;
+  try{
+    const r = await fetch(pyUrl(path), {signal: ctl ? ctl.signal : undefined});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { if(timer) clearTimeout(timer); }
+}
+/* 探测动态检测器是否已启动（遍历 8765..8784） */
+async function pyProbe(){
+  PY_STATE = 'probing';
+  for(const port of PY_PORTS){
+    try{
+      const j = await pyFetch('/py-api/ping', 900);
+      if(j && j.service === 'shizheng-detector-python'){
+        PY_PORT = port; PY_STATE = 'connected';
+        const st = $('pyState');
+        if(st) st.innerHTML = '🐍 已连接 <b>动态检测器（Python 实时服务）</b> · 127.0.0.1:' + port + ' · ' + esc(j.engine || '');
+        return j;
+      }
+    }catch(e){ /* 该端口没有 Python 服务，继续下一个 */ }
+  }
+  PY_PORT = null; PY_STATE = 'offline';
+  const st = $('pyState');
+  if(st){
+    st.innerHTML = '⚪ 未检测到 <b>动态检测器（Python 本地服务）</b> · 当前用<b>页面内嵌模型</b>计算（与 Python 同一套 0.88/0.12 口径）'
+      + '<span class="srcrow-btn" style="display:inline-block"><button class="goPY" style="font-size:12px;color:#2dd4bf;border:1px solid #2dd4bf;border-radius:6px;padding:2px 9px;cursor:pointer;background:transparent;margin-left:6px;font-family:inherit" onclick="pyProbe()">重试连接</button></span>'
+      + '<div style="font-size:11px;color:#5a6a86;margin-top:4px">想现场调用 Python：在 shizheng-detector 文件夹里双击 <b>动态检测器.bat</b>（启动 Python 本地服务），再回到本页点「重试连接」即可；不连也能用（同一套 0.88/0.12 口径）。</div>';
+  }
+  return null;
+}
+/* 调用 Python 动态检测器做一次完整检测；连不上返回 null（调用方回退内嵌模型） */
+async function pyAnalyze(title, content){
+  if(PY_STATE !== 'connected'){
+    const p = await pyProbe();
+    if(!p) return null;
+  }
+  try{
+    const q = 'title=' + encodeURIComponent(title) + '&content=' + encodeURIComponent(content || '');
+    const res = await pyFetch('/py-api/analyze?' + q, 8000);
+    if(res && res.error) return {error: res.error};
+    res.source_kind = 'python';
+    return res;
+  }catch(e){
+    PY_STATE = 'offline'; PY_PORT = null;
+    const st = $('pyState');
+    if(st) st.innerHTML = '⚪ 动态检测器连接中断，已回退 <b>页面内嵌模型</b>';
+    return null;
+  }
+}
+
 function analyze(title, content){
   title=(title||'').trim(); content=(content||'').trim();
   if(!title) return {error:'请输入时政标题'};
@@ -351,8 +422,14 @@ function render(res){
       <span class="flag rel">${esc(res.relation_level)}</span>
     </div></div>`;
 
-  html += `<div class="sec-title">各主题置信度分布 · 规则 0.88 + 朴素贝叶斯 0.12 融合（页面内实时计算）</div>`;
-  html += `<div class="mlinfo">本模型：字符 n-gram 朴素贝叶斯 · ${ML.vocab} 特征 · ${ML.train} 条训练样本 · 融合权重 规则 ${ML.wRule} / NB ${ML.wNB}</div>`;
+  const isPy = res.source_kind === 'python';
+  html += `<div class="srcrow">${isPy
+    ? '🐍 本次结果由 <b>动态检测器（Python 实时服务）</b> 现场计算：web_app.py 调用 detector.py + topic_classifier.py 的朴素贝叶斯模型，经 HTTP 传给本页显示'
+    : '📄 本次结果由 <b>页面内嵌模型</b> 计算（与 Python 同一套 0.88/0.12 口径）；未连接到动态检测器'}</div>`;
+  html += `<div class="sec-title">各主题置信度分布 · 规则 0.88 + 朴素贝叶斯 0.12 融合（${isPy ? 'Python 模型实时计算' : '页面内实时计算'}）</div>`;
+  const vocab = isPy ? (res.ml_vocab || ML.vocab) : ML.vocab;
+  const train = isPy ? (res.ml_train || ML.train) : ML.train;
+  html += `<div class="mlinfo ${isPy ? 'srcpy' : 'fallback'}">本模型：字符 n-gram 朴素贝叶斯 · ${vocab} 特征 · ${train} 条训练样本 · 融合权重 规则 ${ML.wRule} / NB ${ML.wNB} · 来源：${isPy ? 'Python 动态检测器（实时）' : '页面内嵌（离线兜底）'}</div>`;
   res.distribution.forEach((d,i)=>{
     const c = COLORS[i % COLORS.length];
     const w = Math.max(1.5, d.p*100);
@@ -394,7 +471,7 @@ function render(res){
   document.querySelectorAll('.bub').forEach(b=>b.classList.toggle('on', b.dataset.topic===res.topic));
 }
 
-function run(title, content){
+async function run(title, content){
   title = (title ?? $('title').value).trim();
   content = (content ?? $('content').value).trim();
   if(!title){$('title').focus();return}
@@ -402,7 +479,14 @@ function run(title, content){
   $('flow').classList.add('run');
   $('fnIn').classList.add('active');
   try{
-    const res = analyze(title, content);
+    /* 第一优先：调用 Python 写的动态检测器（web_app.py 本地服务，真模型实时推理） */
+    let res = await pyAnalyze(title, content);
+    let fromPy = true;
+    if(!res){
+      /* 连不上 Python 服务：回退页面内嵌模型（同一套标准，结果应与 Python 一致） */
+      res = analyze(title, content);
+      fromPy = false;
+    }
     if(res.error){$('result').innerHTML='<div class="empty warn">'+esc(res.error)+'</div>';return}
     $('fnIn').classList.remove('active'); $('fnOut').classList.add('active');
     render(res);
@@ -467,6 +551,7 @@ function init(){
   $('rand').onclick=()=>{const x=REAL[Math.floor(Math.random()*REAL.length)];run(x.title,x.content)};
 
   $('bStat').textContent=`${REAL.length} 条真实时政 · ${EXAM.shenlun_themes.length} 条公开真题`;
+  pyProbe().catch(()=>{});   // 启动即探测动态检测器（Python 服务），连上后每次检测直接调 Python
 
   const picks = REAL.filter(r=>/建设|发展|改革/.test(r.title)).slice(0,5);
   $('chips').innerHTML = picks.map(x=>`<span class="chip" data-t="${esc(x.title)}">${esc(x.title.slice(0,20))}…</span>`).join('');
